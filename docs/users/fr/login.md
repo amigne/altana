@@ -27,6 +27,7 @@ Vous pouvez changer votre mot de passe sur la même page, à l'adresse `/auth/se
 ## Sessions
 
 - Une session se termine dans tous les cas 12 heures après la connexion, et après 1 heure sans utilisation. Un navigateur distant ouvert compte comme une utilisation.
+- Pour vous déconnecter, ouvrez l'adresse `/auth/logout`. Toutes les fenêtres du navigateur distant qui utilisent cette session se ferment en moins d'une minute, y compris dans les autres onglets. Il en va de même à la fin des 12 heures.
 - Après 3 échecs en 2 minutes, l'utilisateur et l'adresse sont bannis pendant 5 minutes. Le bon mot de passe est alors refusé lui aussi.
 - Un redémarrage d'Altana met fin à toutes les sessions.
 

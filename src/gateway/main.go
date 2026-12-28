@@ -18,8 +18,13 @@ func main() {
 	if len(os.Args) == 2 && os.Args[1] == "healthcheck" {
 		os.Exit(healthcheck("http://localhost" + address + "/healthz"))
 	}
+	settings, err := readConfig()
+	if err != nil {
+		slog.Error("The settings are not valid", "error", err)
+		os.Exit(1)
+	}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
-	err := run(ctx)
+	err = run(ctx, settings)
 	stop()
 	if err != nil {
 		slog.Error("The gateway stopped", "error", err)
@@ -28,10 +33,10 @@ func main() {
 }
 
 // run serves requests until ctx is cancelled.
-func run(ctx context.Context) error {
+func run(ctx context.Context, settings config) error {
 	server := &http.Server{
 		Addr:              address,
-		Handler:           newHandler(),
+		Handler:           newHandler(settings),
 		ReadHeaderTimeout: 10 * time.Second,
 		IdleTimeout:       2 * time.Minute,
 	}
@@ -52,12 +57,24 @@ func run(ctx context.Context) error {
 	return nil
 }
 
-func newHandler() http.Handler {
+func newHandler(settings config) http.Handler {
+	protected := http.NewServeMux()
+	protected.Handle(browserPath, newBrowser(settings))
+	protected.Handle("GET /{$}", http.RedirectHandler(browserPath, http.StatusFound))
+
 	mux := http.NewServeMux()
+	// Traefik protects this path like the others. It is open to the health check of the container only.
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, _ *http.Request) {
 		w.WriteHeader(http.StatusNoContent)
 	})
-	return mux
+	mux.Handle("/", newLogin(settings).protect(protected))
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		header := w.Header()
+		header.Set("X-Content-Type-Options", "nosniff")
+		header.Set("X-Frame-Options", "DENY")
+		header.Set("Referrer-Policy", "same-origin")
+		mux.ServeHTTP(w, r)
+	})
 }
 
 // healthcheck lets the container check itself: its image has no other program.

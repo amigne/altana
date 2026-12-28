@@ -26,6 +26,9 @@ services:
     build: gateway
     environment:
       TZ: ${TZ:-Europe/Zurich}
+      ALTANA_HOST: ${ALTANA_HOST:?}
+      LOGIN_URL: http://authelia.${ALTANA_INSTANCE}.internal:9091
+      BROWSER_URL: http://chromium:3000
     networks: [public, login, browser]
     cpus: ${GATEWAY_CPUS:-1}
     mem_limit: ${GATEWAY_MEMORY:-256m}
@@ -100,6 +103,8 @@ services:
     environment:
       TZ: ${TZ:-Europe/Zurich}
       LANGUAGE: ${BROWSER_LANGUAGE:-fr}
+      SELKIES_SUBFOLDER: /browser/
+      SELKIES_ALLOWED_ORIGINS: https://${ALTANA_HOST:?}
     volumes:
       - profile:/config
       - downloads:/downloads
