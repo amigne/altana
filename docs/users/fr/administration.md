@@ -57,7 +57,14 @@ git pull
 
 La mise à jour commence par une sauvegarde. Les sessions se terminent, et les utilisateurs se reconnectent. Comparez `.env.example` avec votre `.env` : un nouveau paramètre absent garde sa valeur par défaut.
 
-Pour revenir à la version précédente, récupérez son étiquette avec Git, puis restaurez la sauvegarde avec `--replace`. Une sauvegarde ne peut pas être restaurée sur une version plus ancienne que la sienne.
+Pour revenir à la version précédente, par exemple la 0.0.0, restaurez la sauvegarde que la mise à jour a faite :
+
+```sh
+git checkout v0.0.0
+./altana restore backups/altana-20270101T120000Z.tar.gz --replace
+```
+
+Avant le prochain `git pull`, revenez à la branche des versions publiées avec `git switch master`. Une sauvegarde ne peut pas être restaurée sur une version plus ancienne que la sienne.
 
 ## Restauration
 

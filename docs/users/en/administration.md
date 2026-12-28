@@ -57,7 +57,14 @@ git pull
 
 The update makes a backup first. Sessions end, and users log in again. Compare `.env.example` with your `.env`: a new setting that is absent keeps its default value.
 
-To return to the previous version, check out its tag with Git, then restore the backup with `--replace`. A backup cannot be restored on a version that is older than its own.
+To return to the previous version, for example 0.0.0, restore the backup that the update made:
+
+```sh
+git checkout v0.0.0
+./altana restore backups/altana-20270101T120000Z.tar.gz --replace
+```
+
+Before the next `git pull`, go back to the branch of the releases with `git switch master`. A backup cannot be restored on a version that is older than its own.
 
 ## Restore
 
