@@ -92,13 +92,15 @@ check_server() {
     --format '{{.Label "com.docker.compose.project.working_dir"}}' | sort -u)
 }
 
+build() { docker compose build --build-arg "ALTANA_VERSION=$(version)"; }
+
 has_volume() { docker volume inspect "$(setting ALTANA_INSTANCE)_$1" >/dev/null 2>&1; }
 
 # start builds and starts everything, then checks what the settings of the server could break.
 start() {
   local instance network gateway i
   instance=$(setting ALTANA_INSTANCE)
-  docker compose build
+  build
   docker compose up --detach --wait --remove-orphans || fail "A container does not start: docker compose logs"
   for network in login browser outbound; do
     # An old version of Docker ignores the option that keeps the host out of these networks.
@@ -144,6 +146,13 @@ update() {
 
 version() { cat ../VERSION; }
 
+# The version that runs, and not the one of this directory, which "git pull" changes before an update.
+installed_version() {
+  local installed
+  installed=$(docker image inspect "$(setting ALTANA_INSTANCE)-gateway" --format '{{index .Config.Labels "altana.version"}}' 2>/dev/null) || true
+  echo "${installed:-$(version)}"
+}
+
 # The caches of Chromium, which it creates again. Other directories hold data of the user or of websites.
 caches='Cache|Code Cache|GPUCache|GPUPersistentCache|DawnGraphiteCache|DawnWebGPUCache|GrShaderCache'
 caches+='|GraphiteDawnCache|ShaderCache|component_crx_cache|extensions_crx_cache'
@@ -168,13 +177,15 @@ backup() {
       rm -f /profile/profile/Singleton*
       find /profile -type d | grep -E "/($0)\$" | while IFS= read -r directory; do rm -rf "$directory"; done
     ' "$caches" || status=$?
+  (umask 077 && installed_version >"$file.version")
   # Root may read everything here, but has no other privilege.
   (umask 077 && docker run --rm --network none --read-only --user 0 --cap-drop ALL --cap-add DAC_READ_SEARCH \
     --security-opt no-new-privileges --workdir /backup --volume "$PWD/.env:/backup/.env:ro" \
-    --volume "$PWD/secrets:/backup/secrets:ro" --volume "$PWD/../VERSION:/backup/VERSION:ro" \
+    --volume "$PWD/secrets:/backup/secrets:ro" --volume "$(realpath "$file.version"):/backup/VERSION:ro" \
     --volume "${instance}_authelia:/backup/authelia:ro" --volume "${instance}_profile:/backup/profile:ro" \
     --entrypoint tar "$instance-authelia" -cz -f - VERSION .env secrets authelia profile \
     >"$file.new") || status=$?
+  rm -f "$file.version"
   # shellcheck disable=SC2086
   [ -z "$running" ] || docker compose up --detach --wait --no-build --no-deps $running
   if [ "$status" -ne 0 ]; then
@@ -215,9 +226,10 @@ restore() {
   if has_volume authelia && [ -z "$replace" ]; then
     fail "The instance \"$instance\" already has data. To replace it, add --replace."
   fi
-  docker compose build
+  build
   docker compose down
-  for volume in authelia profile; do
+  # The gateway builds its database again from the files. Its present one may come from a newer version.
+  for volume in authelia profile gateway; do
     ! has_volume "$volume" || docker volume rm "${instance}_$volume" >/dev/null
   done
   rm -rf secrets

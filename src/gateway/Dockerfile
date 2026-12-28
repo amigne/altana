@@ -9,6 +9,9 @@ RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /gateway . \
 
 # The gateway follows the files, and sends or deletes them. A new volume gets the owner of these directories.
 FROM scratch
+# "./altana backup" writes this version in its files.
+ARG ALTANA_VERSION=
+LABEL altana.version=$ALTANA_VERSION
 COPY --from=build /base /
 COPY --from=build /gateway /gateway
 USER 1000:1000

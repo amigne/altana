@@ -89,6 +89,17 @@ wait_for "the route" is_routed "$host"
 visitor=2
 expect "the accounts are kept" "200 200" "$(first_factor "$password") $(second_factor 1)"
 
+# Return to the previous version. The new one changed the database of the gateway.
+docker run --rm --network none --user 1000:1000 --volume "${a}_gateway:/data" --entrypoint python3 "$CHROMIUM_IMAGE" -c '
+import glob, sqlite3
+[database] = glob.glob("/data/altana.db")
+sqlite3.connect(database).execute("PRAGMA user_version = 1000")'
+in_browser 'echo newer >/config/profile/kept'
+echo 0.0.0 >../VERSION
+succeeds "the backup of the update is restored on the previous version" restore backups/"$a"-*.tar.gz --replace
+expect "the profile is that of the previous version" "kept" "$(in_browser 'cat /config/profile/kept')"
+expect "files in transit are still there" "secret" "$(in_browser 'cat /downloads/transit.txt')"
+
 # Removal
 succeeds "Altana is removed" remove
 expect "its containers, networks and images are gone" "" "$(objects)"
