@@ -35,6 +35,11 @@ check_version() {
   fi
 }
 
+# check_acceptance <directory>: every scenario of section 13 of the requirements has a test, and that test exists.
+check_acceptance() {
+  python3 "$root/scripts/acceptance.py" "$1"
+}
+
 # Installed first: npx does not support that two checks install the same package at once.
 prepare_markdown() {
   npx --yes --package "markdownlint-cli2@$MARKDOWNLINT_VERSION" -- true
