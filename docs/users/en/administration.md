@@ -6,7 +6,8 @@ All commands run on the server, in the directory `src` of Altana. The script `./
 
 You need:
 
-- a server with Debian 13, Git, OpenSSL, Docker and its Compose plugin. A recent Docker is necessary: the installation checks that it can isolate networks from the server.
+- a server with Debian 13, Git and OpenSSL;
+- Docker 28 or later with its Compose plugin, which `docker version` shows. Older versions cannot isolate a network from the server. If the package of Debian is too old, install Docker from [its own repository](https://docs.docker.com/engine/install/debian/);
 - 2 processors, 4 GB of memory and 40 GB of free disk space, or less with lower [limits](settings.md);
 - a host name for Altana alone, for example `browser.example.com`, which leads to the server;
 - Traefik 3 on the same server, with an HTTPS entry point and a certificate resolver. It must watch Docker and share a Docker network with the applications.
@@ -36,7 +37,7 @@ Edit `.env`. At least `ALTANA_HOST` and `SERVER_ADDRESSES` are necessary, and th
 ./altana user alice alice@example.com
 ```
 
-The first command checks the server, creates the secrets, builds the images and starts everything. This takes a few minutes. If something is missing, it says what, and changes nothing. The second one shows the password of the user. Continue with the [first login](login.md#first-login).
+The first command checks the server, creates the secrets, builds the images and starts everything. This takes a few minutes. If something is missing on the server, it says what, and changes nothing. At the end, it checks that Chromium starts. The second one shows the password of the user. Continue with the [first login](login.md#first-login).
 
 ## Backup
 

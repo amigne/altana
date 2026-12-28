@@ -6,7 +6,8 @@ Toutes les commandes s'exécutent sur le serveur, dans le répertoire `src` d'Al
 
 Il vous faut :
 
-- un serveur avec Debian 13, Git, OpenSSL, Docker et son module Compose. Un Docker récent est nécessaire : l'installation vérifie qu'il sait isoler des réseaux du serveur.
+- un serveur avec Debian 13, Git et OpenSSL ;
+- Docker 28 ou plus récent avec son module Compose, ce que `docker version` affiche. Les versions plus anciennes ne savent pas isoler un réseau du serveur. Si le paquet de Debian est trop ancien, installez Docker depuis [son propre dépôt](https://docs.docker.com/engine/install/debian/) ;
 - 2 processeurs, 4 Go de mémoire et 40 Go d'espace disque libre, ou moins avec des [limites](settings.md) plus basses ;
 - un nom d'hôte réservé à Altana, par exemple `browser.example.com`, qui mène au serveur ;
 - Traefik 3 sur le même serveur, avec un point d'entrée HTTPS et un résolveur de certificats. Il doit surveiller Docker et partager un réseau Docker avec les applications.
@@ -36,7 +37,7 @@ Modifiez `.env`. Au moins `ALTANA_HOST` et `SERVER_ADDRESSES` sont nécessaires,
 ./altana user alice alice@example.com
 ```
 
-La première commande vérifie le serveur, crée les secrets, construit les images et démarre le tout. Cela prend quelques minutes. S'il manque quelque chose, elle dit quoi et ne change rien. La seconde affiche le mot de passe de l'utilisateur. Continuez avec la [première connexion](login.md#première-connexion).
+La première commande vérifie le serveur, crée les secrets, construit les images et démarre le tout. Cela prend quelques minutes. S'il manque quelque chose sur le serveur, elle dit quoi et ne change rien. À la fin, elle vérifie que Chromium démarre. La seconde affiche le mot de passe de l'utilisateur. Continuez avec la [première connexion](login.md#première-connexion).
 
 ## Sauvegarde
 

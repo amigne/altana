@@ -25,5 +25,5 @@ driver_opts:
 ## Consequences
 
 - `gateway` and `egress` are attached to these networks and to a second network each. They are the only ways in and out.
-- An older Docker Engine may not know this mode. The installation script must check that the network it created has no gateway address, rather than rely on a version number.
+- An older Docker Engine may not know this mode. It was added in 28.0. Before the installation, the script creates a network and checks that it has no gateway address, rather than rely on a version number.
 - Traffic between containers of the same network is not filtered. `chromium` therefore shares one network with `gateway` and another with `egress`, and no other container joins them.

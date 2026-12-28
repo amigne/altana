@@ -49,8 +49,18 @@ settings SERVER_ADDRESSES=11.8.0.1 >.env
 fails "the host name is required" "ALTANA_HOST" install
 settings SERVER_ADDRESSES=11.8.0.1 "ALTANA_HOST=$host" TRAEFIK_NETWORK=missing >.env
 fails "the network of Traefik is required" '"missing" does not exist' install
-expect "a refusal changes nothing" "" "$(objects)$(ls -d secrets 2>/dev/null)"
+# Docker before version 28 refuses the option, or ignores it.
+mkdir "$work/refuses" "$work/ignores"
+docker=$(command -v docker)
+printf '#!/bin/bash\n[[ "$*" != *=isolated* ]] || exit 1\nexec %s "$@"\n' "$docker" >"$work/refuses/docker"
+# shellcheck disable=SC2016 # The variables belong to this other program.
+printf '#!/bin/bash\n[[ "$*" != *=isolated* ]] || set -- network create "${@: -1}"\nexec %s "$@"\n' "$docker" >"$work/ignores/docker"
+chmod +x "$work"/*/docker
 settings SERVER_ADDRESSES=11.8.0.1 "ALTANA_HOST=$host" >.env
+for old in refuses ignores; do
+  PATH="$work/$old:$PATH" fails "a Docker that $old isolated networks is not enough" "needs Docker 28" install
+done
+expect "a refusal changes nothing" "" "$(objects)$(ls -d secrets 2>/dev/null)"
 succeeds "Altana is installed" install
 wait_for "the route" is_routed "$host"
 expect "the secrets are protected" "700 4" "$(stat --format %a secrets) $(find secrets -type f | wc -l)"

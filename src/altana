@@ -92,24 +92,29 @@ check_server() {
     --format '{{.Label "com.docker.compose.project.working_dir"}}' | sort -u)
 }
 
+# check_isolation creates a network like those of compose.yaml for a moment. The host must have no address in it.
+check_isolation() {
+  local network gateway code=0
+  network=$(setting ALTANA_INSTANCE)-check
+  docker network rm "$network" >/dev/null 2>&1 || true
+  docker network create --internal --opt com.docker.network.bridge.gateway_mode_ipv4=isolated "$network" >/dev/null 2>&1 || code=$?
+  gateway=$(docker network inspect "$network" --format '{{range .IPAM.Config}}{{.Gateway}}{{end}}' 2>/dev/null) || true
+  docker network rm "$network" >/dev/null 2>&1 || true
+  # An old version refuses this option, or ignores it.
+  if [ "$code" -ne 0 ] || [[ $gateway =~ ^[0-9a-fA-F.:]+$ ]]; then
+    fail "This Docker cannot isolate a network from the server. Altana needs Docker 28 or later, and a free address pool."
+  fi
+}
+
 build() { docker compose build --build-arg "ALTANA_VERSION=$(version)"; }
 
 has_volume() { docker volume inspect "$(setting ALTANA_INSTANCE)_$1" >/dev/null 2>&1; }
 
 # start builds and starts everything, then checks what the settings of the server could break.
 start() {
-  local instance network gateway i
-  instance=$(setting ALTANA_INSTANCE)
+  local i
   build
   docker compose up --detach --wait --remove-orphans || fail "A container does not start: docker compose logs"
-  for network in login browser outbound; do
-    # An old version of Docker ignores the option that keeps the host out of these networks.
-    for gateway in $(docker network inspect "${instance}_$network" --format '{{range .IPAM.Config}}{{println .Gateway}}{{end}}'); do
-      [[ $gateway =~ ^[0-9a-fA-F.:]+$ ]] || continue
-      docker compose stop
-      fail "This version of Docker does not isolate the network \"$network\" from the server. Update Docker."
-    done
-  done
   for ((i = 0; i < 60; i++)); do
     if docker compose exec --no-TTY chromium pgrep --full -- '--type=renderer' >/dev/null; then return; fi
     sleep 1
@@ -120,6 +125,7 @@ start() {
 
 install() {
   check_server
+  check_isolation
   if [ ! -s secrets/storage ] && has_volume authelia; then
     fail "This instance has data, but its secrets are missing. Restore a backup, or put the directory \"secrets\" back."
   fi
@@ -131,6 +137,7 @@ install() {
 
 update() {
   check_server
+  check_isolation
   [ -s secrets/storage ] || fail "Altana is not installed in this directory."
   local before after image
   backup
@@ -236,6 +243,7 @@ restore() {
   if has_volume authelia && [ -z "$replace" ]; then
     fail "The instance \"$instance\" already has data. To replace it, add --replace."
   fi
+  check_isolation
   build
   docker compose down
   # The gateway builds its database again from the files. Its present one may come from a newer version.
