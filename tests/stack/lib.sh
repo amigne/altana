@@ -35,6 +35,15 @@ start_instance() {
   fi
 }
 
+# start_site <instance>: a website that the outbound proxy of the instance accepts, at http://site.test. Its address is in
+# a public range, but the network is internal: nothing leaves this machine.
+start_site() {
+  docker network create --internal --subnet "11.8.$(($$ % 250)).0/24" "$prefix-site" >/dev/null
+  docker run --detach --name "$prefix-site" --network "$prefix-site" --network-alias site.test \
+    --volume "$root/tests/stack/site.py:/site.py:ro" --entrypoint python3 "$CHROMIUM_IMAGE" /site.py >/dev/null
+  docker network connect "$prefix-site" "$1-egress-1"
+}
+
 # request <host name> <path> [options...]: what a visitor gets. Traefik answers with its own self-signed certificate.
 request() {
   curl --silent --insecure --noproxy '*' --max-time 20 --resolve "$1:443:$traefik_address" "https://$1$2" "${@:3}"

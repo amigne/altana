@@ -8,6 +8,8 @@ export default defineConfig({
   forbidOnly: true,
   reporter: "list",
   timeout: 60_000,
+  // The tests share one instance.
+  workers: 1,
   use: {
     baseURL: `https://${E2E_HOST}`,
     // Traefik answers with its own self-signed certificate.
