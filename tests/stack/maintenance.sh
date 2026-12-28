@@ -75,6 +75,19 @@ expect "it contains neither files in transit nor caches" "" "$(grep -E 'transit|
 expect "everything runs again" 4 "$(compose "$a" ps --services --status running | wc -l)"
 fails "an existing backup is never replaced" "already exists" backup "$work/backup.tar.gz"
 
+in_browser 'head -c 1500000000 /dev/zero >/config/profile/large'
+setsid ./altana backup "$work/interrupted.tar.gz" >"$work/output" 2>&1 &
+backup=$!
+wait_for "a backup in progress" test -s "$work/interrupted.tar.gz.new"
+expect "Altana is stopped during a backup" 2 "$(compose "$a" ps --services --status running | wc -l)"
+kill -TERM -- "-$backup"
+code=0
+wait "$backup" || code=$?
+expect "an interrupted backup fails" 130 "$code"
+expect "everything runs again after it" 4 "$(compose "$a" ps --services --status running | wc -l)"
+expect "it leaves no file" "" "$(compgen -G "$work/interrupted*")"
+in_browser 'rm /config/profile/large'
+
 # Update
 echo 9.9.9 >../VERSION
 sed -i 's/^STREAM_FRAMERATE=.*/STREAM_FRAMERATE=30/' .env
