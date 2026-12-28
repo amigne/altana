@@ -16,6 +16,6 @@ test("a new user adds an authenticator application and logs in", async ({ page }
   await page.goto("/");
   await expect(page).toHaveURL(/\/auth\/2fa\//);
   await enterCode(page, await totp(secret));
-  await page.waitForURL("/browser/");
+  await page.waitForURL("/");
   await page.context().storageState({ path: "test-results/session.json" });
 });

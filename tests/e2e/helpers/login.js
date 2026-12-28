@@ -69,7 +69,7 @@ export async function login(page) {
   await page.getByRole("button", { name: "Methods" }).click();
   await page.getByRole("button", { name: /One-Time Password/ }).click();
   await enterCode(page, await totp(secret));
-  await page.waitForURL("/browser/");
+  await page.waitForURL("/");
 }
 
 export async function enterCode(page, code) {

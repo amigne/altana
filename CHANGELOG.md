@@ -20,3 +20,4 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Files on the server are followed from the start of their download, and deleted when they expire.
 - Transfer of downloads to the user, with resuming. A file is deleted 10 minutes after a complete transfer.
 - Files can be sent to the remote browser, and from there to websites.
+- File interface in French and English, for computers and phones: states, remaining times, download, deletion and logout.

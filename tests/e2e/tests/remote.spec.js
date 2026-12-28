@@ -26,8 +26,9 @@ test.describe("with a session of its own", () => {
   test.use({ storageState: { cookies: [], origins: [] } });
 
   test("the remote browser closes after logout from another tab", async ({ page, context }) => {
-    const opened = page.waitForEvent("websocket", { timeout: 30_000 });
     await login(page);
+    const opened = page.waitForEvent("websocket", { timeout: 30_000 });
+    await page.goto("/browser/");
     const closed = (await opened).waitForEvent("close", { timeout: 60_000 });
     const other = await context.newPage();
     await other.goto("/auth/logout");

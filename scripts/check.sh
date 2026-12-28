@@ -48,7 +48,8 @@ check "Image: gateway" check_image altana-gateway:check
 for image in authelia chromium egress; do
   check "Image: $image" check_image "altana-$image:check" "security/exceptions/$image.yaml"
 done
-check "End-to-end tests: lint" check_npm_lint tests/e2e
+check "Interface: JavaScript" check_javascript src/gateway/web
+check "End-to-end tests: JavaScript" check_javascript tests/e2e
 check "End-to-end tests: vulnerabilities" check_npm_vulnerabilities tests/e2e
 check "Failures are detected" tests/checks/detects-failures.sh
 # A browser drops its connections when a network appears on its machine, as Docker does for the other tests. The

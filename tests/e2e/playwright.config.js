@@ -9,6 +9,8 @@ const chromium = {
     args: [
       `--host-resolver-rules=MAP ${E2E_HOST} ${E2E_ADDRESS}`,
       `--ignore-certificate-errors-spki-list=${E2E_KEY_HASH}`,
+      // Chromium protects private addresses, where the stack of the tests is, but not public servers.
+      "--disable-features=LocalNetworkAccessChecks",
     ],
   },
 };
