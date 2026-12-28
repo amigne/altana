@@ -40,6 +40,10 @@ directory() {
 d=$(directory version)
 echo 1.2 >"$d/VERSION"
 detects "an invalid version" "does not hold" check_version "$d"
+d=$(directory binaries)
+printf 'program\0' >"$d/program"
+git -C "$d" add program
+detects "a compiled file" "Not a text file: program" check_binaries "$d"
 d=$(directory acceptance)
 mkdir "$d/docs" "$d/specs"
 printf '## 13. Acceptance criteria\n| 1 | a | b |\n| 2 | a | b |\n## 14. x\n' >"$d/specs/requirements.md"

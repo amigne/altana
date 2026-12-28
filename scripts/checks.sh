@@ -35,6 +35,19 @@ check_version() {
   fi
 }
 
+# check_binaries <directory>: only the pictures of the documentation are not text.
+check_binaries() (
+  cd "$1" || exit
+  comm -23 <(git ls-files | sort) <(git grep --cached -I -l '' | sort) | sed -E '/^docs\/users\/images\/[a-z-]+\.png$/d' |
+    while IFS= read -r file; do
+      # Git does not find text in an empty file either.
+      if [ -s "$file" ]; then
+        echo "Not a text file: $file" >&2
+        exit 1
+      fi
+    done
+)
+
 # check_acceptance <directory>: every scenario of section 13 of the requirements has a test, and that test exists.
 check_acceptance() {
   python3 "$root/scripts/acceptance.py" "$1"
