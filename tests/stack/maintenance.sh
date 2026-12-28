@@ -85,6 +85,21 @@ expect "it contains neither files in transit nor caches" "" "$(grep -E 'transit|
 expect "everything runs again" 4 "$(compose "$a" ps --services --status running | wc -l)"
 fails "an existing backup is never replaced" "already exists" backup "$work/backup.tar.gz"
 
+started=$(docker inspect "$a-chromium-1" "$a-authelia-1" --format '{{.State.StartedAt}}')
+for arguments in "backup --help" "update -h" "install --help"; do
+  # shellcheck disable=SC2086 # These are several arguments.
+  succeeds "\"$arguments\" shows the help" $arguments
+  expect "it does nothing else" "Usage: ./altana COMMAND" "$(head -n 1 "$work/output")"
+done
+for arguments in "backup --unknown" "update now" "backup one two" "remove --unknown"; do
+  # shellcheck disable=SC2086
+  result=$(altana $arguments </dev/null)
+  expect "\"$arguments\" is refused" "2 Usage: ./altana COMMAND" "${result%%,*} $(head -n 1 "$work/output")"
+done
+expect "nothing was stopped or created" "$started" "$(docker inspect "$a-chromium-1" "$a-authelia-1" --format '{{.State.StartedAt}}')$(find . -name '-*'; ls backups 2>/dev/null)"
+fails "a backup in a missing directory fails" "" backup "$work/missing/backup.tar.gz"
+expect "everything runs after it" 4 "$(compose "$a" ps --services --status running | wc -l)"
+
 in_browser 'head -c 1500000000 /dev/zero >/config/profile/large'
 setsid ./altana backup "$work/interrupted.tar.gz" >"$work/output" 2>&1 &
 backup=$!

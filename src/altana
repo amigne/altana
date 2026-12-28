@@ -169,9 +169,9 @@ stopped=() unfinished=
 end_backup() {
   # Another Ctrl+C must not leave Altana stopped.
   trap '' INT TERM HUP
-  [ -z "$unfinished" ] || rm -f "$unfinished.new" "$unfinished.version"
   [ "${#stopped[@]}" -eq 0 ] || docker compose up --detach --wait --no-build --no-deps "${stopped[@]}" >/dev/null 2>&1 ||
     echo "Altana does not start again: docker compose up --detach" >&2
+  [ -z "$unfinished" ] || rm -f -- "$unfinished.new" "$unfinished.version" || true
   stopped=() unfinished=
   trap - EXIT INT TERM HUP
 }
@@ -279,11 +279,28 @@ remove() {
   echo "Altana and its data are removed. The file .env and the directory \"backups\" remain."
 }
 
+# Nothing starts with an argument that the command does not know.
+unknown() {
+  usage >&2
+  exit 2
+}
+for argument in "${@:2}"; do
+  case $1:$argument in
+    *:--help | *:-h)
+      usage
+      exit
+      ;;
+    restore:--replace | remove:--delete-data) ;;
+    *:-*) unknown ;;
+  esac
+done
+case ${1:-} in
+  init | install | messages | update) [ "$#" -eq 1 ] || unknown ;;
+  backup | remove) [ "$#" -le 2 ] || unknown ;;
+  user | restore) [ "$#" -le 3 ] || unknown ;;
+esac
 case ${1:-} in
   init | install | user | messages | update | backup | restore | remove) "$@" ;;
   '' | help | --help | -h) usage ;;
-  *)
-    usage >&2
-    exit 2
-    ;;
+  *) unknown ;;
 esac
