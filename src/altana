@@ -1,0 +1,74 @@
+#!/usr/bin/env bash
+# Manages this instance of Altana. Run it without argument for help.
+set -euo pipefail
+cd "$(dirname "${BASH_SOURCE[0]}")"
+
+usage() {
+  cat <<'EOF'
+Usage: ./altana COMMAND
+
+  init                  Create the secrets of this instance. Existing ones are kept.
+  user NAME EMAIL       Create the user, or give a new password to the existing one.
+  messages              Show the messages of Authelia, such as the codes to add a second factor.
+EOF
+}
+
+fail() {
+  echo "$1" >&2
+  exit 1
+}
+
+init() {
+  local directory=secrets name
+  # The directory protects the files on this server. The files themselves must be readable by the containers.
+  mkdir -p "$directory"
+  chmod 700 "$directory"
+  for name in session storage reset_password; do
+    if [ ! -s "$directory/$name" ]; then
+      (umask 077 && openssl rand -hex 32 >"$directory/$name.new")
+      mv "$directory/$name.new" "$directory/$name"
+    fi
+  done
+  [ -e "$directory/smtp_password" ] || : >"$directory/smtp_password"
+  chmod 444 "$directory"/*
+}
+
+# Runs a command in a temporary container of Authelia.
+authelia() { docker compose run --rm --no-deps --no-TTY --quiet-pull authelia "$@"; }
+
+user() {
+  local name=${1:-} email=${2:-} generated password digest
+  [[ $name =~ ^[a-z0-9][a-z0-9._-]*$ ]] || fail "The name may hold lowercase letters, digits, dots, hyphens and underscores."
+  [[ $email =~ ^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+$ ]] || fail "This is not an e-mail address: $email"
+  generated=$(authelia authelia crypto hash generate argon2 --random --random.length 24)
+  password=$(sed -n 's/^Random Password: //p' <<<"$generated")
+  digest=$(sed -n 's/^Digest: //p' <<<"$generated")
+  [ -n "$password" ] && [ -n "$digest" ] || fail "Authelia did not generate a password."
+  # Only the hash of the password is stored.
+  authelia sh -c 'umask 077 && cat >/data/users.yaml.new && mv /data/users.yaml.new /data/users.yaml' <<EOF
+users:
+  '$name':
+    displayname: '$name'
+    password: '$digest'
+    email: '$email'
+EOF
+  echo "User: $name"
+  echo "Password: $password"
+  echo "It is not shown again. You can change it on the page $(setting ALTANA_HOST)/auth after the login."
+}
+
+messages() {
+  authelia sh -c 'cat /data/notifications.txt 2>/dev/null || echo "There is no message."'
+}
+
+# setting <name>: a value of the .env file, as Compose reads it.
+setting() { docker compose config --environment | sed -n "s/^$1=//p"; }
+
+case ${1:-} in
+  init | user | messages) "$@" ;;
+  '' | help | --help | -h) usage ;;
+  *)
+    usage >&2
+    exit 2
+    ;;
+esac

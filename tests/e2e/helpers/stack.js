@@ -14,7 +14,7 @@ export async function docker(...args) {
 // Runs a Bash command in a container of the instance.
 export const inside = (service, command) => docker("exec", container(service), "bash", "-c", command);
 
-export const compose = (...args) => docker("compose", ...process.env.E2E_COMPOSE.split(" "), ...args);
+export const compose = (...args) => docker("compose", "--project-directory", process.env.E2E_DIRECTORY, ...args);
 
 // The website that the remote browser visits.
 export const site = "http://site.test";

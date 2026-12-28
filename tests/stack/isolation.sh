@@ -12,8 +12,8 @@ wait $!
 for name in a b; do
   if ! wait_for "the route of $name" is_routed "$name-$$.example.test"; then docker logs "$prefix-traefik"; exit 1; fi
 done
-expect "both instances answer through Traefik" "204 204" \
-  "$(status "a-$$.example.test" /healthz) $(status "b-$$.example.test" /healthz)"
+expect "each instance has its own login page" "a-$$.example.test b-$$.example.test" \
+  "$(for name in a b; do request "$name-$$.example.test" /auth/ | grep -o 'base href="https://[^/]*' | cut -d/ -f3; done | xargs)"
 
 # Containers
 containers() { compose "$a" ps --all --quiet; }
@@ -29,9 +29,10 @@ expect "no image is writable" true "$(inspect '{{.HostConfig.ReadonlyRootfs}}')"
 expect "no container runs as root" "" "$(inspect '{{.Config.User}}' | grep -E '^(root|0?)(:.*)?$')"
 expect "every container has limits" "" \
   "$(inspect '{{.HostConfig.Memory}} {{.HostConfig.NanoCpus}} {{.HostConfig.PidsLimit}}' | grep -E '(^| )(0|<nil>|-1)( |$)')"
-expect "only the browser has volumes" "/config /downloads /uploads" \
+expect "only the browser and Authelia have volumes" "/config /data /downloads /uploads" \
   "$(inspect '{{range .Mounts}}{{.Type}}:{{.Destination}} {{end}}' | tr ' ' '\n' | sed -n 's/^volume://p' | sort | xargs)"
-expect "nothing of the host is mounted" "" "$(inspect '{{range .Mounts}}{{if eq .Type "bind"}}{{.Source}}{{end}}{{end}}')"
+expect "only the secrets of the host are mounted" "$(printf "$work/$a/secrets/%s " reset_password session smtp_password storage | xargs)" \
+  "$(inspect '{{range .Mounts}}{{if eq .Type "bind"}}{{.Source}} {{end}}{{end}}' | xargs -n 1 | sort | xargs)"
 expect "every image is pinned" "" "$(grep --no-filename '^FROM .*:' "$root"/src/*/Dockerfile | grep -v '@sha256:')"
 
 # Networks
@@ -39,10 +40,11 @@ members() {
   docker network inspect "$1" --format '{{range .Containers}}{{.Name}}{{"\n"}}{{end}}' | grep . | sort | xargs
 }
 expect "only the gateway shares a network with the browser" "$a-chromium-1 $a-gateway-1" "$(members "${a}_browser")"
+expect "only the gateway shares a network with Authelia" "$a-authelia-1 $a-gateway-1" "$(members "${a}_login")"
 expect "only the proxy shares the other one" "$a-chromium-1 $a-egress-1" "$(members "${a}_outbound")"
 expect "only the proxy has Internet access" "$a-egress-1" "$(members "${a}_internet")"
-expect "only the gateways and Traefik share the public network" \
-  "$a-gateway-1 $b-gateway-1 $prefix-traefik" "$(members "$public")"
+expect "only the gateways, Authelia and Traefik share the public network" \
+  "$a-authelia-1 $a-gateway-1 $b-authelia-1 $b-gateway-1 $prefix-traefik" "$(members "$public")"
 
 # probe <address> <port>: from inside the browser's container, without its proxy settings.
 probe() {
@@ -69,6 +71,8 @@ while read -r name container network port; do
 done <<EOF
 Traefik $prefix-traefik $public 443
 its-own-gateway-from-outside $a-gateway-1 $public 8080
+Authelia $a-authelia-1 $public 9091
+Authelia-inside $a-authelia-1 ${a}_login 9091
 the-other-gateway $b-gateway-1 $public 8080
 the-other-gateway-inside $b-gateway-1 ${b}_browser 8080
 the-other-proxy $b-egress-1 ${b}_outbound 3128
@@ -84,6 +88,6 @@ expect "removing an instance leaves nothing of it" "" \
   "$(docker ps --all --format '{{.Names}}' --filter "name=^$a"; docker volume ls --quiet --filter "name=^$a"; docker network ls --quiet --filter "name=^$a")"
 expect "the other instance keeps running" "$started" \
   "$(docker inspect "$b-chromium-1" "$b-gateway-1" "$b-egress-1" --format '{{.Id}} {{.State.StartedAt}}')"
-expect "it still answers" 204 "$(status "b-$$.example.test" /healthz)"
+expect "it still answers" 200 "$(status "b-$$.example.test" /auth/api/health)"
 
 finish

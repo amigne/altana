@@ -14,6 +14,19 @@ Tous les paramètres se trouvent dans le fichier `src/.env`. Pour le créer, cop
 | `TZ` | `Europe/Zurich` | Fuseau horaire |
 | `BROWSER_LANGUAGE` | `fr` | Langue du navigateur distant, par exemple `fr`, `en`, `de` ou `it`. Les sites suivent les langues des paramètres de Chromium, qui gardent la valeur du premier démarrage. |
 
+## Connexion
+
+| Paramètre | Défaut | Signification |
+| --- | --- | --- |
+| `SESSION_EXPIRATION` | `12h` | Durée maximale d'une session |
+| `SESSION_INACTIVITY` | `1h` | Une session se termine après cette durée sans utilisation |
+| `LOGIN_MAX_RETRIES` | `3` | Nombre d'échecs qui mène à un bannissement |
+| `LOGIN_FIND_TIME` | `2m` | Période pendant laquelle les échecs sont comptés. Elle ne peut pas dépasser `LOGIN_BAN_TIME`. |
+| `LOGIN_BAN_TIME` | `5m` | Durée d'un bannissement |
+| `SMTP_ADDRESS` | aucun | Serveur de messagerie qui envoie les messages du service de connexion, par exemple `submission://mail.example.com:587`. Sans lui, ils sont écrits dans un fichier, que `./altana messages` affiche. |
+| `SMTP_USERNAME` | aucun | Nom d'utilisateur sur le serveur de messagerie. Le mot de passe va dans le fichier `secrets/smtp_password`. |
+| `SMTP_SENDER` | aucun | Expéditeur, par exemple `Altana <altana@example.com>` |
+
 ## Sites accessibles
 
 | Paramètre | Défaut | Signification |
@@ -32,5 +45,6 @@ Les adresses privées et réservées sont toujours refusées, de même que les n
 | `CHROMIUM_MEMORY` | `3g` | Mémoire pour le navigateur |
 | `CHROMIUM_SHARED_MEMORY` | `1g` | Part de cette mémoire que les processus du navigateur partagent |
 | `CHROMIUM_PIDS` | `2048` | Nombre de processus et de fils d'exécution du navigateur |
-| `GATEWAY_CPUS`, `EGRESS_CPUS` | `1` | Processeurs pour la passerelle et pour le proxy de sortie |
+| `GATEWAY_CPUS`, `EGRESS_CPUS`, `AUTHELIA_CPUS` | `1` | Processeurs pour la passerelle, pour le service de connexion et pour le proxy de sortie |
 | `GATEWAY_MEMORY`, `EGRESS_MEMORY` | `256m` | Mémoire pour la passerelle et pour le proxy de sortie |
+| `AUTHELIA_MEMORY` | `512m` | Mémoire pour le service de connexion |

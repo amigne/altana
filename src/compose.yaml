@@ -26,7 +26,7 @@ services:
     build: gateway
     environment:
       TZ: ${TZ:-Europe/Zurich}
-    networks: [public, browser]
+    networks: [public, login, browser]
     cpus: ${GATEWAY_CPUS:-1}
     mem_limit: ${GATEWAY_MEMORY:-256m}
     pids_limit: 256
@@ -37,8 +37,53 @@ services:
       - traefik.http.routers.${ALTANA_INSTANCE}-gateway.rule=Host(`${ALTANA_HOST:?}`)
       - traefik.http.routers.${ALTANA_INSTANCE}-gateway.entrypoints=${TRAEFIK_ENTRYPOINT:-websecure}
       - traefik.http.routers.${ALTANA_INSTANCE}-gateway.tls.certresolver=${TRAEFIK_CERT_RESOLVER:-letsencrypt}
+      # Traefik asks Authelia about every request, and about every WebSocket when it opens.
+      - traefik.http.routers.${ALTANA_INSTANCE}-gateway.middlewares=${ALTANA_INSTANCE}-login
+      - "traefik.http.middlewares.${ALTANA_INSTANCE}-login.forwardauth.address=\
+        http://authelia.${ALTANA_INSTANCE}.internal:9091/auth/api/authz/forward-auth"
       - traefik.http.routers.${ALTANA_INSTANCE}-gateway.service=${ALTANA_INSTANCE}-gateway
       - traefik.http.services.${ALTANA_INSTANCE}-gateway.loadbalancer.server.port=8080
+
+  authelia:
+    <<: *common
+    image: ${ALTANA_INSTANCE}-authelia
+    build: authelia
+    environment:
+      TZ: ${TZ:-Europe/Zurich}
+      ALTANA_HOST: ${ALTANA_HOST:?}
+      SESSION_EXPIRATION: ${SESSION_EXPIRATION:-12h}
+      SESSION_INACTIVITY: ${SESSION_INACTIVITY:-1h}
+      LOGIN_MAX_RETRIES: ${LOGIN_MAX_RETRIES:-3}
+      LOGIN_FIND_TIME: ${LOGIN_FIND_TIME:-2m}
+      LOGIN_BAN_TIME: ${LOGIN_BAN_TIME:-5m}
+      SMTP_ADDRESS: ${SMTP_ADDRESS:-}
+      SMTP_USERNAME: ${SMTP_USERNAME:-}
+      SMTP_SENDER: ${SMTP_SENDER:-}
+      AUTHELIA_SESSION_SECRET_FILE: /run/secrets/session
+      AUTHELIA_STORAGE_ENCRYPTION_KEY_FILE: /run/secrets/storage
+      AUTHELIA_IDENTITY_VALIDATION_RESET_PASSWORD_JWT_SECRET_FILE: /run/secrets/reset_password
+    secrets: [session, storage, reset_password, smtp_password]
+    volumes:
+      - authelia:/data
+    networks:
+      # Traefik and gateway use this name. The name of the service would not do: another application on the network of
+      # Traefik may have the same.
+      public:
+        aliases: ["authelia.${ALTANA_INSTANCE}.internal"]
+      login:
+        aliases: ["authelia.${ALTANA_INSTANCE}.internal"]
+    cpus: ${AUTHELIA_CPUS:-1}
+    mem_limit: ${AUTHELIA_MEMORY:-512m}
+    pids_limit: 256
+    labels:
+      - traefik.enable=true
+      - traefik.docker.network=${TRAEFIK_NETWORK:-traefik-public}
+      - "traefik.http.routers.${ALTANA_INSTANCE}-authelia.rule=Host(`${ALTANA_HOST:?}`) && \
+        (Path(`/auth`) || PathPrefix(`/auth/`))"
+      - traefik.http.routers.${ALTANA_INSTANCE}-authelia.entrypoints=${TRAEFIK_ENTRYPOINT:-websecure}
+      - traefik.http.routers.${ALTANA_INSTANCE}-authelia.tls.certresolver=${TRAEFIK_CERT_RESOLVER:-letsencrypt}
+      - traefik.http.routers.${ALTANA_INSTANCE}-authelia.service=${ALTANA_INSTANCE}-authelia
+      - traefik.http.services.${ALTANA_INSTANCE}-authelia.loadbalancer.server.port=9091
 
   chromium:
     <<: *common
@@ -91,6 +136,8 @@ networks:
   public:
     name: ${TRAEFIK_NETWORK:-traefik-public}
     external: true
+  # Between gateway and authelia.
+  login: *isolated
   # Between gateway and chromium.
   browser: *isolated
   # Between chromium and egress.
@@ -99,7 +146,19 @@ networks:
   internet:
     enable_ipv6: ${EGRESS_IPV6:-false}
 
+# Created by "./altana init".
+secrets:
+  session:
+    file: secrets/session
+  storage:
+    file: secrets/storage
+  reset_password:
+    file: secrets/reset_password
+  smtp_password:
+    file: secrets/smtp_password
+
 volumes:
+  authelia: {}
   profile: {}
   downloads: {}
   uploads: {}

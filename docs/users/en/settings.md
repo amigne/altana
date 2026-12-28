@@ -14,6 +14,19 @@ All settings are in the file `src/.env`. Copy `src/.env.example` to create it. A
 | `TZ` | `Europe/Zurich` | Time zone |
 | `BROWSER_LANGUAGE` | `fr` | Language of the remote browser, for example `fr`, `en`, `de` or `it`. Websites follow the languages in Chromium's own settings, which keep the value of the first start. |
 
+## Login
+
+| Setting | Default | Meaning |
+| --- | --- | --- |
+| `SESSION_EXPIRATION` | `12h` | Longest duration of a session |
+| `SESSION_INACTIVITY` | `1h` | A session ends after this time without use |
+| `LOGIN_MAX_RETRIES` | `3` | Failures that lead to a ban |
+| `LOGIN_FIND_TIME` | `2m` | Period in which failures are counted. It cannot exceed `LOGIN_BAN_TIME`. |
+| `LOGIN_BAN_TIME` | `5m` | Duration of a ban |
+| `SMTP_ADDRESS` | none | Mail server that sends the messages of the login service, for example `submission://mail.example.com:587`. Without it, they are written to a file, which `./altana messages` shows. |
+| `SMTP_USERNAME` | none | User name on the mail server. The password goes to the file `secrets/smtp_password`. |
+| `SMTP_SENDER` | none | Sender, for example `Altana <altana@example.com>` |
+
 ## Websites that can be reached
 
 | Setting | Default | Meaning |
@@ -32,5 +45,6 @@ Private and reserved addresses are always refused, and so are names that lead to
 | `CHROMIUM_MEMORY` | `3g` | Memory for the browser |
 | `CHROMIUM_SHARED_MEMORY` | `1g` | Part of this memory that the browser's processes share |
 | `CHROMIUM_PIDS` | `2048` | Number of processes and threads of the browser |
-| `GATEWAY_CPUS`, `EGRESS_CPUS` | `1` | Processors for the gateway and for the outbound proxy |
+| `GATEWAY_CPUS`, `EGRESS_CPUS`, `AUTHELIA_CPUS` | `1` | Processors for the gateway, for the login service and for the outbound proxy |
 | `GATEWAY_MEMORY`, `EGRESS_MEMORY` | `256m` | Memory for the gateway and for the outbound proxy |
+| `AUTHELIA_MEMORY` | `512m` | Memory for the login service |

@@ -14,3 +14,5 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Compose stack with isolated networks: gateway, browser and outbound proxy.
 - Hardened Chromium: sandbox, no terminal, no `sudo`, no local file browsing, fixed download directory, persistent profile.
 - Outbound filter: configurable ports, and no access to reserved ranges or to the server's own addresses.
+- Login with a password and a second factor (TOTP or WebAuthn), temporary bans and limited sessions, with Authelia.
+- `altana` script: secrets, user and messages.

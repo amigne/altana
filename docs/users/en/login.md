@@ -1,0 +1,43 @@
+# Login
+
+Altana asks for a password and for a second factor. Nothing is reachable without both.
+
+## Create the user
+
+In the directory `src`:
+
+```sh
+./altana init
+./altana user alice alice@example.com
+```
+
+The first command creates the secrets of this instance, in the directory `secrets`. Do not copy them anywhere except in your backups. The second one shows a random password, once. Run it again to give the user a new password. The other sessions of the user stay open until they end.
+
+## First login
+
+1. Open the address of Altana, and enter the name and the password.
+2. Click **Register device**. To make sure that it is you, Altana asks for a code. By default this code is not sent by e-mail: `./altana messages` shows it on the server.
+3. Add a second factor. You can add both, which is wise if you lose one.
+   - **One-Time Password**: scan the picture with an authenticator application on your phone, then enter its code.
+   - **WebAuthn**: use a security key, or a passkey of your computer or phone.
+4. Open the address of Altana again, and log in with the second factor.
+
+You can change your password on the same page, at the address `/auth/settings`.
+
+## Sessions
+
+- A session ends 12 hours after the login in any case, and after 1 hour without use. An open remote browser counts as use.
+- After 3 failures within 2 minutes, the user and the address are banned for 5 minutes. The right password is refused too during that time.
+- A restart of Altana ends all sessions.
+
+The [settings](settings.md) change these values.
+
+## If you lose your second factor
+
+On the server, in the directory `src`, remove the authenticator application, then add another one as for the first login:
+
+```sh
+docker compose exec authelia authelia storage user totp delete alice
+```
+
+For security keys, use `docker compose exec authelia authelia storage user webauthn delete alice --all`.
