@@ -1,0 +1,29 @@
+# The stack of the end-to-end tests. run.sh starts it. No port is published.
+name: ${E2E_PROJECT:?}
+
+services:
+  traefik:
+    image: traefik:v3.8.3@sha256:1b619d8d1a5b81c0669c88bb131d09e8fbf578f5105e6d4bc516121ef7db0a09
+    command:
+      - --providers.docker=true
+      - --providers.docker.exposedByDefault=false
+      - --providers.docker.constraints=Label(`com.docker.compose.project`,`${E2E_PROJECT:?}`)
+      - --entrypoints.websecure.address=:443
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    networks: [traefik-public]
+
+  gateway:
+    image: ${E2E_GATEWAY_IMAGE:?}
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges]
+    networks: [traefik-public]
+    labels:
+      traefik.enable: "true"
+      traefik.http.routers.gateway.rule: Host(`${E2E_HOST:?}`)
+      traefik.http.routers.gateway.tls: "true"
+      traefik.http.services.gateway.loadbalancer.server.port: "8080"
+
+networks:
+  traefik-public: {}
