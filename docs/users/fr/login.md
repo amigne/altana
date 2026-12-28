@@ -15,10 +15,10 @@ La commande affiche un mot de passe aléatoire, une seule fois. Relancez-la pour
 ## Première connexion
 
 1. Ouvrez l'adresse d'Altana, puis saisissez le nom et le mot de passe.
-2. Cliquez sur **Register device** (enregistrer un appareil). Pour s'assurer qu'il s'agit bien de vous, Altana demande un code. Par défaut, ce code n'est pas envoyé par e-mail : `./altana messages` l'affiche sur le serveur.
+2. Cliquez sur **Enregistrer l'appareil**. Pour s'assurer qu'il s'agit bien de vous, Altana demande un code. Par défaut, ce code n'est pas envoyé par e-mail : `./altana messages` l'affiche sur le serveur.
 3. Ajoutez un second facteur. Vous pouvez ajouter les deux, ce qui est prudent si vous en perdez un.
-   - **One-Time Password** (mot de passe à usage unique) : scannez l'image avec une application d'authentification sur votre téléphone, puis saisissez son code.
-   - **WebAuthn** : utilisez une clé de sécurité, ou une clé d'accès (passkey) de votre ordinateur ou de votre téléphone.
+   - **Mot de passe à usage unique** : scannez l'image avec une application d'authentification sur votre téléphone, puis saisissez son code.
+   - **Identifiants WebAuthn** : utilisez une clé de sécurité, ou une clé d'accès (passkey) de votre ordinateur ou de votre téléphone.
 4. Ouvrez de nouveau l'adresse d'Altana, et connectez-vous avec le second facteur.
 
 Vous pouvez changer votre mot de passe sur la même page, à l'adresse `/auth/settings`.

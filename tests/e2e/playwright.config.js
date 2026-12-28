@@ -1,7 +1,7 @@
 import { defineConfig, devices } from "@playwright/test";
 
 // The stack is started by run.sh, which gives the address of its Traefik. No name server knows the host name.
-const { E2E_HOST, E2E_ADDRESS, E2E_KEY_HASH, E2E_FIREFOX, E2E_CHANNELS } = process.env;
+const { E2E_HOST, E2E_ADDRESS, E2E_KEY_HASH, E2E_FIREFOX, E2E_CHANNELS, E2E_ILLUSTRATIONS } = process.env;
 
 const chromium = {
   ...devices["Desktop Chrome"],
@@ -49,7 +49,7 @@ export default defineConfig({
     actionTimeout: 10_000,
     navigationTimeout: 15_000,
   },
-  projects: [
+  projects: E2E_ILLUSTRATIONS ? [{ name: "illustrations", testDir: "illustrations", use: chromium }] : [
     // Adds a second factor, and keeps the session for the other tests.
     { name: "setup", testMatch: "login.setup.js", use: chromium },
     {

@@ -12,7 +12,7 @@ export const texts = {
       "le serveur sait ce qu'il a envoyé, mais pas ce que votre ordinateur a enregistré.",
     rulesKept: "Un fichier reste sur le serveur jusqu'à son échéance, même après son transfert.",
     uploadRules:
-      "Pour envoyer un fichier, ouvrez la barre à gauche du navigateur distant, puis « Files ». " +
+      "Pour envoyer un fichier, ouvrez la barre à gauche du navigateur distant, puis « Fichiers ». " +
       "Vous pouvez ensuite le choisir sur un site, dans le dossier « uploads ».",
     noDownload: "Aucun fichier. Les téléchargements du navigateur distant apparaissent ici.",
     noUpload: "Aucun fichier.",

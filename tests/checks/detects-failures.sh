@@ -48,6 +48,15 @@ printf '| 1 | a | `VERSION`: "0.0.0"; `VERSION`: "missing" |\n' >"$d/docs/accept
 echo 0.0.0 >"$d/VERSION"
 detects "a scenario without a test" "Scenario 2 has no test" check_acceptance "$d"
 detects "a test that does not exist" 'VERSION does not contain "missing"' check_acceptance "$d"
+d=$(directory documentation)
+mkdir -p "$d/docs/users/fr" "$d/docs/users/en"
+printf '# A\n\n[x](missing.md) [y](#b)\n' >"$d/docs/users/fr/a.md"
+printf '# A\n\n## B\n' >"$d/docs/users/en/a.md"
+echo '# B' >"$d/docs/users/en/b.md"
+detects "a broken link" "missing.md does not exist" check_documentation "$d"
+detects "a missing heading" "#b has no such heading" check_documentation "$d"
+detects "a page in one language" "b.md exists in one language only" check_documentation "$d"
+detects "a different translation" "a.md is not the same in both languages" check_documentation "$d"
 
 d=$(directory markdown)
 cp .markdownlint-cli2.yaml "$d/"

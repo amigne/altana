@@ -40,6 +40,25 @@ check_acceptance() {
   python3 "$root/scripts/acceptance.py" "$1"
 }
 
+# check_documentation <directory>: links lead somewhere, and both languages have the same pages.
+check_documentation() {
+  python3 "$root/scripts/documentation.py" "$1"
+}
+
+# The wiki pages can be written, and every link between them leads to a page.
+check_wiki() (
+  pages=$(mktemp -d)
+  trap 'rm -rf "$pages"' EXIT
+  python3 "$root/scripts/wiki.py" "$pages"
+  grep -hoP '\]\(\K(?![a-z]+:|#)[^)#]+' "$pages"/*.md | sort -u >"$pages/links"
+  while IFS= read -r link; do
+    if [ ! -f "$pages/$link" ] && [ ! -f "$pages/$link.md" ]; then
+      echo "$link does not exist in the wiki" >&2
+      exit 1
+    fi
+  done <"$pages/links"
+)
+
 # Installed first: npx does not support that two checks install the same package at once.
 prepare_markdown() {
   npx --yes --package "markdownlint-cli2@$MARKDOWNLINT_VERSION" -- true
