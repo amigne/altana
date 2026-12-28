@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# ADR 0005: Squid filters destinations by address, and connects only to addresses it checked.
+# ADR 0005: Squid filters destinations by address, and connects only to addresses it checked. This tests the image of
+# Altana, which scripts/check.sh builds first.
 # shellcheck source=tests/third-party/lib.sh
 source "$(dirname "$0")/lib.sh"
 
@@ -27,10 +28,22 @@ docker run --detach --name "$prefix-web" --network "$prefix-public" "${web_publi
 docker network connect "${web_private[@]}" "$prefix-private" "$prefix-web"
 docker run --detach --name "$prefix-dns" --network "$prefix-public" --ip "$public.53" \
   --volume "$here/dns.py:/dns.py:ro" --entrypoint python3 "$CHROMIUM_IMAGE" /dns.py "${dns[@]}" >/dev/null
-docker run --detach --name "$prefix-egress" --network "$prefix-public" --ip "$public.20" --dns "$public.53" \
-  --user 13:13 --read-only --cap-drop ALL --security-opt no-new-privileges \
-  --volume "$root/src/egress/squid.conf:/etc/squid/squid.conf:ro" \
-  --entrypoint /usr/sbin/squid-gnutls "$SQUID_IMAGE" -N -f /etc/squid/squid.conf >/dev/null
+# The server's own addresses, one for each network. $public.99 answers too, so that only the rule can refuse it.
+server=("$public.99")
+if [ -n "$ipv6" ]; then server+=("$public6::99"); fi
+docker run --detach --name "$prefix-server" --network "$prefix-public" --ip "$public.99" ${ipv6:+--ip6 "$public6::99"} \
+  --volume "$here/web.py:/web.py:ro" --entrypoint python3 "$CHROMIUM_IMAGE" /web.py 80 >/dev/null
+
+egress_options=(--user 13:13 --read-only --cap-drop ALL --security-opt no-new-privileges
+  --tmpfs "/run/egress:uid=13,gid=13,mode=700")
+# start_egress <name> <address> <allowed ports>
+start_egress() {
+  docker run --detach --name "$prefix-$1" --network "$prefix-public" --ip "$2" --dns "$public.53" \
+    "${egress_options[@]}" --env "SERVER_ADDRESSES=${server[*]}" --env "EGRESS_ALLOWED_PORTS=$3" \
+    altana-egress:check >/dev/null
+}
+start_egress egress "$public.20" "80 443"
+start_egress other-ports "$public.21" "8080"
 docker network connect "$prefix-private" "$prefix-egress"
 proxy="http://$public.20:3128"
 
@@ -55,6 +68,46 @@ expect "port 443 is allowed" "reached $public.10 443" "$(visit http://public.tes
 expect "port 8080 is refused" refused "$(visit http://public.test:8080/)"
 expect "a tunnel to port 8080 is refused" refused "$(visit --proxytunnel http://public.test:8080/)"
 
+proxy="http://$public.21:3128"
+expect "another allowed port works" "reached $public.10 8080" "$(visit http://public.test:8080/)"
+expect "port 80 is then refused" refused "$(visit http://public.test/)"
+proxy="http://$public.20:3128"
+
+expect "the server itself works" "reached $public.99 80" "$(docker exec "$prefix-web" curl --silent "http://$public.99/")"
+for host in "$public.99" "[::ffff:$public.99]" "ip-$(printf '%02x' ${public//./ } 99).test"; do
+  expect "the server's address is refused as $host" refused "$(visit "http://$host/")"
+  expect "a tunnel to the server's address is refused as $host" refused "$(visit --proxytunnel "http://$host/")"
+done
+
+# settings <server addresses> <allowed ports>: whether the proxy starts.
+settings() {
+  local code=0
+  timeout 5 docker run --rm --network none "${egress_options[@]}" --env "SERVER_ADDRESSES=$1" \
+    --env "EGRESS_ALLOWED_PORTS=$2" altana-egress:check >/dev/null 2>&1 || code=$?
+  # It is still running when the time is over.
+  if [ "$code" -eq 124 ]; then echo started; else echo refused; fi
+}
+expect "valid settings are accepted" started "$(settings "11.0.0.1 11.0.0.0/30 2a00:1::1" "80 443 65535")"
+while IFS='|' read -r addresses ports; do
+  expect "the settings \"$addresses\" and \"$ports\" are refused" refused "$(settings "$addresses" "$ports")"
+done <<'EOF'
+|80
+11.0.0.1|
+11.0.0.1|0
+11.0.0.1|65536
+11.0.0.1|80-90
+11.0.0.1|http
+example.com|80
+"/etc/passwd"|80
+/11.0.0.1|80
+11.0.0|80
+11.0.0.1.2|80
+300.0.0.1|80
+11.0.0.1/33|80
+12:34|80
+*|80
+EOF
+
 for host in private.test mixed.test mixed-reversed.test "$private.10" "[::ffff:$private.10]" missing.test; do
   expect "$host is refused" refused "$(visit "http://$host/")"
   expect "a tunnel to $host is refused" refused "$(visit --proxytunnel "http://$host/")"
@@ -75,6 +128,7 @@ expect "changing DNS answers never give access to the private server" "no leak" 
   "$(python3 "$here/rebinding.py" "$public.20" 3128 20 "$private.10")"
 
 if [ -n "$ipv6" ]; then
+  expect "the server's IPv6 address is refused" refused "$(visit "http://[$public6::99]/")"
   expect "a public IPv6 address is reachable" "reached $public6::10 80" "$(visit http://public6.test/)"
   for host in private6.test mixed6.test "[$private6::10]"; do
     expect "$host is refused" refused "$(visit "http://$host/")"

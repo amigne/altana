@@ -1,10 +1,13 @@
 """A website for the remote browser of the tests."""
 
+import base64
+import hashlib
 import http.server
 import pathlib
+import ssl
+import struct
+import threading
 import urllib.parse
-
-PORT = 80
 
 
 class Handler(http.server.BaseHTTPRequestHandler):
@@ -16,6 +19,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
         name = pathlib.PurePosixPath(url.path).name
         if url.path.startswith("/download/"):
             self.download(name, int(query.get("size", 1000)))
+        elif url.path == "/echo":
+            self.echo()
         elif url.path == "/cookies":
             self.answer((self.headers["Cookie"] or "").encode(), content_type="text/plain")
         elif url.path == "/set-cookies":
@@ -44,8 +49,31 @@ class Handler(http.server.BaseHTTPRequestHandler):
             self.wfile.write(block[:size])
             size -= len(block)
 
+    def echo(self):
+        """Accepts a WebSocket, and sends the first short text message back."""
+        key = self.headers["Sec-WebSocket-Key"] + "258EAFA5-E914-47DA-95CA-C5AB0DC85B11"
+        self.send_response(101)
+        self.send_header("Upgrade", "websocket")
+        self.send_header("Connection", "Upgrade")
+        self.send_header("Sec-WebSocket-Accept", base64.b64encode(hashlib.sha1(key.encode()).digest()).decode())  # noqa: S324
+        self.end_headers()
+        _, length, mask = struct.unpack(">BB4s", self.rfile.read(6))
+        data = bytes(byte ^ mask[i % 4] for i, byte in enumerate(self.rfile.read(length & 127)))
+        self.wfile.write(bytes([0x81, len(data)]) + data)
+        self.close_connection = True
+
     def log_message(self, *_):
         pass
 
 
-http.server.ThreadingHTTPServer(("", PORT), Handler).serve_forever()
+def serve(port, context=None):
+    server = http.server.ThreadingHTTPServer(("", port), Handler)
+    if context:
+        server.socket = context.wrap_socket(server.socket, server_side=True)
+    server.serve_forever()
+
+
+tls = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+tls.load_cert_chain("/site.crt", "/site.key")
+threading.Thread(target=serve, args=(443, tls)).start()
+serve(80)

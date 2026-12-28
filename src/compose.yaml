@@ -63,7 +63,9 @@ services:
       - /tmp
       - /run/altana:uid=1000,gid=1000,mode=700
     networks: [browser, outbound]
-    depends_on: [egress]
+    depends_on:
+      egress:
+        condition: service_healthy
     cpus: ${CHROMIUM_CPUS:-2}
     mem_limit: ${CHROMIUM_MEMORY:-3g}
     shm_size: ${CHROMIUM_SHARED_MEMORY:-1g}
@@ -75,6 +77,10 @@ services:
     build: egress
     environment:
       TZ: ${TZ:-Europe/Zurich}
+      EGRESS_ALLOWED_PORTS: ${EGRESS_ALLOWED_PORTS:-80 443}
+      SERVER_ADDRESSES: ${SERVER_ADDRESSES:?}
+    tmpfs:
+      - /run/egress:uid=13,gid=13,mode=700
     networks: [outbound, internet]
     cpus: ${EGRESS_CPUS:-1}
     mem_limit: ${EGRESS_MEMORY:-256m}
@@ -90,7 +96,8 @@ networks:
   # Between chromium and egress.
   outbound: *isolated
   # Used by egress only.
-  internet: {}
+  internet:
+    enable_ipv6: ${EGRESS_IPV6:-false}
 
 volumes:
   profile: {}

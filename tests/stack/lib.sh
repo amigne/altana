@@ -26,7 +26,8 @@ start_instance() {
   done
   {
     cat "$root/src/.env.example"
-    printf '%s\n' "ALTANA_INSTANCE=$1" "ALTANA_HOST=$2" "TRAEFIK_NETWORK=$public" "${@:3}"
+    printf '%s\n' "ALTANA_INSTANCE=$1" "ALTANA_HOST=$2" "TRAEFIK_NETWORK=$public" \
+      "SERVER_ADDRESSES=11.8.0.1" "${@:3}"
   } >"$work/$1.env"
   if ! compose "$1" up --detach --wait --no-build >"$work/up.log" 2>&1; then
     cat "$work/up.log"
@@ -35,12 +36,17 @@ start_instance() {
   fi
 }
 
-# start_site <instance>: a website that the outbound proxy of the instance accepts, at http://site.test. Its address is in
+# start_site <instance>: a website that the outbound proxy of the instance accepts, at http://site.test and
+# https://site.test. Its address is in
 # a public range, but the network is internal: nothing leaves this machine.
 start_site() {
+  openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj /CN=site.test -keyout "$work/site.key" -out "$work/site.crt" \
+    2>/dev/null
+  chmod a+r "$work/site.key"
   docker network create --internal --subnet "11.8.$(($$ % 250)).0/24" "$prefix-site" >/dev/null
   docker run --detach --name "$prefix-site" --network "$prefix-site" --network-alias site.test \
-    --volume "$root/tests/stack/site.py:/site.py:ro" --entrypoint python3 "$CHROMIUM_IMAGE" /site.py >/dev/null
+    --volume "$root/tests/stack/site.py:/site.py:ro" --volume "$work/site.crt:/site.crt:ro" --volume "$work/site.key:/site.key:ro" \
+    --entrypoint python3 "$CHROMIUM_IMAGE" /site.py >/dev/null
   docker network connect "$prefix-site" "$1-egress-1"
 }
 
