@@ -12,6 +12,7 @@ Tous les paramètres se trouvent dans le fichier `src/.env`. Pour le créer, cop
 | `TRAEFIK_ENTRYPOINT` | `websecure` | Point d'entrée HTTPS de Traefik |
 | `TRAEFIK_CERT_RESOLVER` | `letsencrypt` | Résolveur de certificats de Traefik |
 | `TZ` | `Europe/Zurich` | Fuseau horaire |
+| `BROWSER_LANGUAGE` | `fr` | Langue du navigateur distant, par exemple `fr`, `en`, `de` ou `it`. Les sites suivent les langues des paramètres de Chromium, qui gardent la valeur du premier démarrage. |
 
 ## Limites des conteneurs
 

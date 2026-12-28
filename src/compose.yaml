@@ -54,6 +54,7 @@ services:
       - seccomp:chromium/seccomp.json
     environment:
       TZ: ${TZ:-Europe/Zurich}
+      LANGUAGE: ${BROWSER_LANGUAGE:-fr}
     volumes:
       - profile:/config
       - downloads:/downloads

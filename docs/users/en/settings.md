@@ -12,6 +12,7 @@ All settings are in the file `src/.env`. Copy `src/.env.example` to create it. A
 | `TRAEFIK_ENTRYPOINT` | `websecure` | HTTPS entry point of Traefik |
 | `TRAEFIK_CERT_RESOLVER` | `letsencrypt` | Certificate resolver of Traefik |
 | `TZ` | `Europe/Zurich` | Time zone |
+| `BROWSER_LANGUAGE` | `fr` | Language of the remote browser, for example `fr`, `en`, `de` or `it`. Websites follow the languages in Chromium's own settings, which keep the value of the first start. |
 
 ## Limits of the containers
 

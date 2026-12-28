@@ -4,16 +4,19 @@
 source "$(dirname "$0")/../stack/lib.sh"
 cd "$root/tests/e2e"
 
+instance="$prefix-e2e"
+export E2E_INSTANCE=$instance E2E_COMPOSE="--file $root/src/compose.yaml --env-file $work/$instance.env"
 export E2E_HOST="e2e-$$.example.test"
 start_traefik
 export E2E_ADDRESS=$traefik_address
-start_instance "$prefix-e2e" "$E2E_HOST"
+start_instance "$instance" "$E2E_HOST"
+start_site "$instance"
 wait_for "the route" is_routed "$E2E_HOST"
 
 # The host is on this machine, even if the environment names a proxy.
 export NO_PROXY="${NO_PROXY:+$NO_PROXY,}$E2E_HOST" no_proxy="${no_proxy:+$no_proxy,}$E2E_HOST"
 if [ -n "${CI:-}" ]; then npx playwright install --with-deps chromium; fi
 if ! npx playwright test "$@"; then
-  compose "$prefix-e2e" logs --no-color
+  compose "$instance" logs --no-color
   exit 1
 fi
