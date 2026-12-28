@@ -1,3 +1,4 @@
+import { setTimeout } from "node:timers/promises";
 import { readFile } from "node:fs/promises";
 import { expect, test } from "@playwright/test";
 import { RemoteBrowser } from "../helpers/remote.js";
@@ -83,6 +84,91 @@ test("HTTPS and WebSockets work through the proxy", async () => {
     })`);
     expect(answer).toBe("hello");
   }
+});
+
+test("the data of websites and the cache are limited", async () => {
+  // These are the options of the browser that the user sees. Its limit is 500 MiB in these tests.
+  const command = `pgrep --oldest --list-full --full -- '^/usr/lib/chromium/chromium --user-data-dir=${profile}' || true`;
+  let options;
+  await expect(async () => {
+    const all = (await inside("chromium", command)).split(" ");
+    options = all.filter((option) => /^--(disk-cache-size|enable-features)=/.test(option));
+    expect(options).toHaveLength(2);
+  }).toPass({ timeout: 20_000 });
+  const own = "/tmp/limited-profile";
+  await start({ profile: own, args: ["--ignore-certificate-errors", ...options] });
+  await remote.goto("https://site.test/");
+  const [written, error] = await remote.evaluate(`(async () => {
+    const directory = await navigator.storage.getDirectory();
+    const block = new Uint8Array(20_000_000);
+    for (let i = 0; i < 40; i++) {
+      try {
+        const file = await directory.getFileHandle("file" + i, { create: true });
+        const writer = await file.createWritable();
+        await writer.write(block);
+        await writer.close();
+      } catch (error) {
+        return [i * block.length, error.name];
+      }
+    }
+    return [40 * block.length, "none"];
+  })()`);
+  // Depending on the moment, the write or the end of the file fails.
+  expect(["QuotaExceededError", "AbortError"]).toContain(error);
+  expect(written).toBeGreaterThan(100_000_000);
+  expect(written).toBeLessThan(420_000_000);
+
+  // Nothing from a site whose certificate is not valid is kept in the cache.
+  await remote.goto(site);
+  await remote.evaluate(`(async () => {
+    for (let i = 0; i < 50; i++) await (await fetch("/download/cached?size=4000000&i=" + i)).arrayBuffer();
+  })()`);
+  const cache = Number((await inside("chromium", `du --summarize --bytes ${own}/Default/Cache`)).split("\t")[0]);
+  expect(cache).toBeGreaterThan(4_000_000);
+  expect(cache).toBeLessThan(80_000_000);
+  await remote.close();
+  remote = undefined;
+  await inside("chromium", `rm -r ${own}`);
+});
+
+test("Chromium starts again without the data of websites when the profile is too large", async () => {
+  // Chromium has no limit for the local storage of all sites together.
+  const own = "/tmp/storage-profile";
+  await start({ profile: own });
+  await remote.goto(site);
+  await remote.evaluate("localStorage.setItem('test', 'yes')");
+  await remote.close();
+  remote = undefined;
+  const data = "Default/Local Storage/leveldb";
+  await expect.poll(() => inside("chromium", `grep --recursive --text --count test '${own}/${data}' || true`)).toMatch(/:[1-9]/);
+  await inside("chromium", `rm -r ${own}`);
+
+  const browser = () => inside("chromium", `pgrep --oldest --full -- '^/usr/lib/chromium/chromium --user-data-dir=${profile}' || true`);
+  await expect.poll(browser, { timeout: 20_000 }).not.toBe("");
+  const before = await browser();
+  const large = `${profile}/${data}/large`;
+  const temporary = `${profile}/Default/blob_storage/large`;
+  const kept = `${profile}/Default/kept`;
+  const fill = (file) => inside("chromium", `mkdir -p "$(dirname '${file}')"; head -c 600000000 /dev/zero >'${file}'`);
+  const left = () => inside("chromium", `ls '${large}' '${temporary}' '${kept}' 2>/dev/null || true`);
+  const startsAgain = async (process) => {
+    await expect.poll(async () => ["", process].includes(await browser()), { timeout: 30_000 }).toBe(false);
+    return browser();
+  };
+  // Temporary data is deleted first, and that of websites only if this is not enough.
+  await inside("chromium", `touch '${large}' '${kept}'`);
+  await fill(temporary);
+  const second = await startsAgain(before);
+  expect((await left()).split("\n").sort()).toEqual([large, kept].sort());
+  await fill(large);
+  const third = await startsAgain(second);
+  expect(await left()).toBe(kept);
+  // Chromium does not start again and again when something else is too large.
+  await fill(kept);
+  const last = await startsAgain(third);
+  await setTimeout(12_000);
+  expect(await browser()).toBe(last);
+  await inside("chromium", `rm '${kept}'`);
 });
 
 test("downloads go to their own directory", async () => {

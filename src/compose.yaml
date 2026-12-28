@@ -119,6 +119,7 @@ services:
     environment:
       TZ: ${TZ:-Europe/Zurich}
       LANGUAGE: ${BROWSER_LANGUAGE:-fr}
+      PROFILE_MAX_SIZE: ${PROFILE_MAX_SIZE:-5g}
       SELKIES_SUBFOLDER: /browser/
       SELKIES_ALLOWED_ORIGINS: https://${ALTANA_HOST:?}
       SELKIES_FRAMERATE: ${STREAM_FRAMERATE:-60}
