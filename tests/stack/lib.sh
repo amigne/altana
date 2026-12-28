@@ -5,15 +5,28 @@ source "$(dirname "${BASH_SOURCE[0]}")/../third-party/lib.sh"
 
 public="$prefix-public"
 
-# compose <instance> <arguments...>
+# compose <instance> <arguments...>. Each instance has its own copy of src/, as on a server.
 compose() {
-  docker compose --file "$root/src/compose.yaml" --env-file "$work/$1.env" "${@:2}"
+  docker compose --project-directory "$work/$1" "${@:2}"
 }
 
 start_traefik() {
+  mkdir "$work/traefik"
+  openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj /CN=example.test -addext 'subjectAltName=DNS:*.example.test' \
+    -keyout "$work/traefik/tls.key" -out "$work/traefik/tls.crt" 2>/dev/null
+  chmod a+r "$work/traefik/tls.key"
+  cat >"$work/traefik/dynamic.yaml" <<'EOF'
+tls:
+  stores:
+    default:
+      defaultCertificate:
+        certFile: /dynamic/tls.crt
+        keyFile: /dynamic/tls.key
+EOF
   docker network create "$public" >/dev/null
   docker run --detach --name "$prefix-traefik" --network "$public" \
-    --volume /var/run/docker.sock:/var/run/docker.sock:ro "$TRAEFIK_IMAGE" \
+    --volume /var/run/docker.sock:/var/run/docker.sock:ro --volume "$work/traefik:/dynamic:ro" "$TRAEFIK_IMAGE" \
+    --providers.file.directory=/dynamic \
     --providers.docker.exposedbydefault=false --entrypoints.websecure.address=:443 >/dev/null
   traefik_address=$(address_of "$prefix-traefik")
 }
@@ -21,14 +34,18 @@ start_traefik() {
 # start_instance <instance> <host name> [variable=value...]
 start_instance() {
   local component
-  for component in gateway chromium egress; do
+  for component in gateway authelia chromium egress; do
     docker tag "altana-$component:check" "$1-$component"
   done
+  cp -R "$root/src" "$work/$1"
+  rm -rf "$work/$1/.env" "$work/$1/secrets"
   {
     cat "$root/src/.env.example"
     printf '%s\n' "ALTANA_INSTANCE=$1" "ALTANA_HOST=$2" "TRAEFIK_NETWORK=$public" \
       "SERVER_ADDRESSES=11.8.0.1" "${@:3}"
-  } >"$work/$1.env"
+  } >"$work/$1/.env"
+  "$work/$1/altana" init
+  "$work/$1/altana" user tester tester@example.test >"$work/$1/user" 2>"$work/up.log" || { cat "$work/up.log"; return 1; }
   if ! compose "$1" up --detach --wait --no-build >"$work/up.log" 2>&1; then
     cat "$work/up.log"
     compose "$1" logs --no-color
@@ -50,9 +67,10 @@ start_site() {
   docker network connect "$prefix-site" "$1-egress-1"
 }
 
-# request <host name> <path> [options...]: what a visitor gets. Traefik answers with its own self-signed certificate.
+# request <host name> <path> [options...]: what a visitor gets. No authority signed Traefik's certificate.
 request() {
   curl --silent --insecure --noproxy '*' --max-time 20 --resolve "$1:443:$traefik_address" "https://$1$2" "${@:3}"
 }
 status() { request "$@" --output /dev/null --write-out '%{http_code}'; }
-is_routed() { [ "$(status "$1" /healthz)" = 204 ]; }
+is_routed() { [ "$(status "$1" /auth/api/health) $(status "$1" /)" = "200 302" ]; }
+password_of() { sed -n 's/^Password: //p' "$work/$1/user"; }
