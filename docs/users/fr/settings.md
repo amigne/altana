@@ -62,6 +62,17 @@ Un serveur web ne peut pas savoir si votre navigateur a enregistré un fichier. 
 
 Les adresses privées et réservées sont toujours refusées, de même que les noms qui y mènent. Un paramètre qui n'est pas compris arrête le proxy de sortie : `docker compose logs egress` en donne la raison.
 
+## Image et son
+
+| Paramètre | Défaut | Signification |
+| --- | --- | --- |
+| `STREAM_FRAMERATE` | `60` | Images par seconde, de 8 à 240 |
+| `STREAM_BITRATE` | `8000` | Débit de l'image, en kbit/s. Il s'adapte à une connexion plus lente. |
+| `STREAM_ENCODER` | `h264enc` | Format vidéo : `h264enc`, `h265enc`, `vp8enc`, `vp9enc`, `av1enc` ou `jpeg`. H.264 demande le moins de travail au serveur et fonctionne dans tous les navigateurs. |
+| `STREAM_AUDIO_BITRATE` | `128000` | Débit du son, en bit/s |
+
+Ce sont les valeurs de départ. L'utilisateur peut les changer dans la barre à gauche du navigateur distant, et le navigateur local retient ce choix. Si le serveur est chargé ou la connexion lente, réduisez d'abord le nombre d'images par seconde à 30.
+
 ## Limites des conteneurs
 
 | Paramètre | Défaut | Signification |

@@ -15,3 +15,22 @@ Le navigateur distant est un Chromium ordinaire. Quelques points le distinguent 
 - Seuls les sites publics, sur les ports habituels, sont accessibles. Votre réseau domestique, le serveur et ses autres applications ne le sont pas.
 - Il n'y a pas de terminal, et aucune autre application ne peut être lancée ni installée. Les extensions du navigateur peuvent être installées.
 - Les appels audio et vidéo (Meet, Teams et services semblables) ne devraient pas fonctionner.
+
+## Copier et coller
+
+Copiez et collez avec les raccourcis habituels, dans les deux sens. Le texte et les images fonctionnent.
+
+| Navigateur local | Texte | Images | Remarque |
+| --- | --- | --- | --- |
+| Chrome, Edge | oui | oui | La première fois, le navigateur demande si Altana peut utiliser le presse-papiers. Acceptez. |
+| Firefox | oui | oui | Firefox peut afficher un petit bouton **Coller** près du pointeur. Cliquez dessus, ou appuyez de nouveau sur Ctrl+V. |
+| Safari | oui | non garanti | Comme Firefox. Utilisez les raccourcis habituels avec la touche Commande. |
+
+Si le navigateur refuse, ouvrez la barre à gauche, puis **Clipboard** (presse-papiers). Le champ contient le texte du navigateur distant, et lui envoie ce que vous y écrivez. **Upload Image** envoie une image. Au même endroit, **Send to session** et **Receive from session** arrêtent l'échange dans un sens. Les fichiers ne passent jamais par le presse-papiers.
+
+## Image, son et plein écran
+
+- Le navigateur distant suit la taille de votre fenêtre. Ctrl+Maj+F l'affiche en plein écran, et Échap le quitte.
+- Le son commence après votre premier clic ou votre première touche : les navigateurs ne l'autorisent pas avant.
+- La barre à gauche contient la qualité de l'image (**Video Settings**) et du son (**Audio Settings**). Les [paramètres](settings.md#image-et-son) donnent les valeurs de départ.
+- Le navigateur distant ne peut pas utiliser votre microphone, votre caméra ni votre manette de jeu.

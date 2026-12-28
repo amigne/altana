@@ -62,6 +62,17 @@ A web server cannot know whether your browser saved a file. It only knows that i
 
 Private and reserved addresses are always refused, and so are names that lead to them. A setting that is not understood stops the outbound proxy: `docker compose logs egress` gives the reason.
 
+## Picture and sound
+
+| Setting | Default | Meaning |
+| --- | --- | --- |
+| `STREAM_FRAMERATE` | `60` | Pictures per second, from 8 to 240 |
+| `STREAM_BITRATE` | `8000` | Bandwidth of the picture, in kbit/s. It adapts to a slower connection. |
+| `STREAM_ENCODER` | `h264enc` | Video format: `h264enc`, `h265enc`, `vp8enc`, `vp9enc`, `av1enc` or `jpeg`. H.264 needs the least work from the server and is supported by all browsers. |
+| `STREAM_AUDIO_BITRATE` | `128000` | Bandwidth of the sound, in bit/s |
+
+These are the values at the beginning. The user can change them in the bar on the left of the remote browser, and the local browser remembers the choice. If the server is busy or the connection slow, first reduce the number of pictures per second to 30.
+
 ## Limits of the containers
 
 | Setting | Default | Meaning |

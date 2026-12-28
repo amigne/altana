@@ -45,6 +45,16 @@ ENV SELKIES_WM=true SELKIES_WAYLAND_SOCKET_INDEX=0 SELKIES_WM_KEYBINDS=false SEL
 ENV SELKIES_FILE_TRANSFERS=upload SELKIES_FILE_MANAGER_PATH=/uploads SELKIES_FILE_DIALOGS=false \
   SELKIES_PRINTING_ENABLED=false
 
+# Calls do not work through the outbound proxy, so nothing asks for the microphone or the camera of the user.
+ENV SELKIES_MICROPHONE_ENABLED=false|locked SELKIES_WEBCAM_ENABLED=false|locked SELKIES_GAMEPAD_ENABLED=false|locked \
+  SELKIES_SECOND_SCREEN=false|locked
+# WebRTC needs a connection that does not pass through the gateway.
+ENV SELKIES_MODE=websockets SELKIES_ENABLE_DUAL_MODE=false
+
+ENV SELKIES_UI_TITLE=Altana SELKIES_UI_SHOW_LOGO=false SELKIES_UI_SIDEBAR_SHOW_GAMEPADS=false \
+  SELKIES_UI_SIDEBAR_SHOW_WEBCAM=false SELKIES_UI_SIDEBAR_SHOW_APPS=false SELKIES_UI_SIDEBAR_SHOW_SHARING=false \
+  SELKIES_UI_SIDEBAR_SHOW_GAMING_MODE=false
+
 EXPOSE 3000
 HEALTHCHECK --interval=10s --timeout=5s --start-period=60s --start-interval=1s CMD ["altana-browser", "health"]
 CMD ["altana-browser", "session"]

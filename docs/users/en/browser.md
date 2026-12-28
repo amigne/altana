@@ -15,3 +15,22 @@ The remote browser is an ordinary Chromium. A few points differ from a browser o
 - Only public websites on the usual ports can be reached. Your home network, the server and its other applications cannot.
 - There is no terminal, and no other application can be started or installed. Browser extensions can be installed.
 - Audio and video calls (Meet, Teams and similar) are not expected to work.
+
+## Copy and paste
+
+Copy and paste with the usual shortcuts, in both directions. Text and images work.
+
+| Local browser | Text | Images | Remark |
+| --- | --- | --- | --- |
+| Chrome, Edge | yes | yes | The first time, the browser asks whether Altana may use the clipboard. Allow it. |
+| Firefox | yes | yes | Firefox may show a small **Paste** button at the mouse pointer. Click it, or press Ctrl+V again. |
+| Safari | yes | not guaranteed | Like Firefox. Use the usual shortcuts with the Command key. |
+
+If the browser refuses, open the bar on the left edge, then **Clipboard**. The field contains the text of the remote browser, and sends it what you write there. **Upload Image** sends a picture. In the same place, **Send to session** and **Receive from session** stop the exchange in one direction. Files are never copied through the clipboard.
+
+## Picture, sound and full screen
+
+- The remote browser follows the size of your window. Ctrl+Shift+F shows it in full screen, and Escape leaves it.
+- Sound starts after your first click or key press: browsers do not allow it before.
+- The bar on the left contains the quality of the picture (**Video Settings**) and of the sound (**Audio Settings**). The [settings](settings.md#picture-and-sound) give the values at the beginning.
+- The remote browser cannot use your microphone, camera or game controller.
