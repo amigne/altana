@@ -121,6 +121,10 @@ services:
       LANGUAGE: ${BROWSER_LANGUAGE:-fr}
       SELKIES_SUBFOLDER: /browser/
       SELKIES_ALLOWED_ORIGINS: https://${ALTANA_HOST:?}
+      SELKIES_FRAMERATE: ${STREAM_FRAMERATE:-60}
+      SELKIES_VIDEO_BITRATE: ${STREAM_BITRATE:-8000}
+      SELKIES_ENCODER: ${STREAM_ENCODER:-h264enc}
+      SELKIES_AUDIO_BITRATE: ${STREAM_AUDIO_BITRATE:-128000}
     volumes:
       - profile:/config
       - downloads:/downloads

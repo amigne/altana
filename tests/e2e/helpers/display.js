@@ -1,6 +1,8 @@
 // The colour in the middle of what the user sees.
 export async function colour(page) {
-  const picture = (await page.screenshot()).toString("base64");
+  // Firefox sometimes does not finish a picture while the page changes.
+  const picture = await page.screenshot({ timeout: 3000 }).catch(() => undefined);
+  if (!picture) return "unknown";
   return page.evaluate(async (data) => {
     const image = new Image();
     image.src = `data:image/png;base64,${data}`;
@@ -11,5 +13,5 @@ export async function colour(page) {
     if (green > 200 && red < 60 && blue < 60) return "green";
     if (blue > 200 && red < 60 && green < 60) return "blue";
     return `${red} ${green} ${blue}`;
-  }, picture);
+  }, picture.toString("base64"));
 }
