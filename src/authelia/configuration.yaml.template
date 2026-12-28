@@ -1,0 +1,73 @@
+# Configuration of Authelia. Compose gives the variables, and the secrets as files (AU-8).
+
+theme: auto
+
+server:
+  address: 'tcp://:9091/auth'
+  # Authelia would otherwise write to its image, which is read-only. The image has its own health check.
+  disable_healthcheck: true
+
+log:
+  level: info
+
+# The clock belongs to the server.
+ntp:
+  disable_startup_check: true
+
+authentication_backend:
+  # The administrator gives a new password with "./altana user".
+  password_reset:
+    disable: true
+  file:
+    path: /data/users.yaml
+    watch: true
+
+access_control:
+  default_policy: deny
+  rules:
+    - domain: '{{ env "ALTANA_HOST" }}'
+      policy: two_factor
+
+identity_validation:
+  elevated_session:
+    # A user who has a second factor needs it, besides the code, to change the account.
+    require_second_factor: true
+
+totp:
+  issuer: '{{ env "ALTANA_HOST" }}'
+
+webauthn:
+  display_name: Altana
+
+session:
+  cookies:
+    - domain: '{{ env "ALTANA_HOST" }}'
+      authelia_url: 'https://{{ env "ALTANA_HOST" }}/auth'
+      default_redirection_url: 'https://{{ env "ALTANA_HOST" }}/'
+      expiration: '{{ env "SESSION_EXPIRATION" }}'
+      inactivity: '{{ env "SESSION_INACTIVITY" }}'
+      # A remembered session would outlive the two limits above.
+      remember_me: -1
+
+regulation:
+  modes: [user, ip]
+  max_retries: {{ env "LOGIN_MAX_RETRIES" }}
+  find_time: '{{ env "LOGIN_FIND_TIME" }}'
+  ban_time: '{{ env "LOGIN_BAN_TIME" }}'
+
+storage:
+  local:
+    path: /data/authelia.sqlite3
+
+notifier:
+  disable_startup_check: true
+{{- if env "SMTP_ADDRESS" }}
+  smtp:
+    address: '{{ env "SMTP_ADDRESS" }}'
+    username: '{{ env "SMTP_USERNAME" }}'
+    password: '{{ secret "/run/secrets/smtp_password" }}'
+    sender: '{{ env "SMTP_SENDER" }}'
+{{- else }}
+  filesystem:
+    filename: /data/notifications.txt
+{{- end }}

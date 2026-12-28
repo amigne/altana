@@ -1,0 +1,222 @@
+exceptions:
+  - reason: >-
+      Debian has not published a fix. The library is linked by Chromium and may handle content from websites, in
+      processes confined by Chromium's sandbox. The container has no capability, no other secret than the
+      browser's profile, and no network access except through the filtering proxy.
+    expires: 2027-01-31
+    vulnerabilities:
+      # gcc-14-base libatomic1 libgcc-s1 libstdc++6
+      - CVE-2026-102010
+      - CVE-2026-114690
+      - CVE-2026-114691
+      - CVE-2026-115455
+      - CVE-2026-125709
+      - CVE-2026-95619
+      # libc-bin libc-l10n libc6 locales
+      - CVE-2026-145112
+      - CVE-2026-146837
+      - CVE-2026-146838
+      - CVE-2026-148716
+      # libexpat1
+      - CVE-2025-66382
+      - CVE-2026-113351
+      - CVE-2026-115506
+      - CVE-2026-117610
+      - CVE-2026-118370
+      - CVE-2026-124317
+      - CVE-2026-128241
+      - CVE-2026-134703
+      - CVE-2026-137951
+      - CVE-2026-137992
+      - CVE-2026-139881
+      - CVE-2026-141595
+      - CVE-2026-141596
+      # libflac14
+      - CVE-2026-132199
+      - CVE-2026-132857
+      # libnss3
+      - CVE-2026-149235
+      # libopenjp2-7
+      - CVE-2023-39328
+      - CVE-2023-39329
+      - CVE-2026-107080
+  - reason: >-
+      Debian has not published a fix. The library is loaded for the desktop, sound, printing or login functions
+      that Chromium links to. Here it handles only data of the container itself: no print, directory or Kerberos
+      server is configured or reachable.
+    expires: 2027-01-31
+    vulnerabilities:
+      # bsdutils libblkid1 liblastlog2-2 libmount1 libsmartcols1 libuuid1
+      - CVE-2026-3184
+      - CVE-2026-76642
+      - CVE-2026-78408
+      - CVE-2026-78409
+      - CVE-2026-78410
+      # libasound2-data libasound2t64
+      - CVE-2026-90781
+      - CVE-2026-96674
+      - CVE-2026-96675
+      # libavahi-client3 libavahi-common-data libavahi-common3
+      - CVE-2024-52615
+      - CVE-2024-52616
+      - CVE-2025-59529
+      - CVE-2025-68276
+      - CVE-2025-68468
+      - CVE-2025-68471
+      - CVE-2026-145353
+      - CVE-2026-145354
+      - CVE-2026-24401
+      - CVE-2026-34933
+      - CVE-2026-59987
+      # libbz2-1.0
+      - CVE-2026-42250
+      # libcups2t64
+      - CVE-2025-58436
+      - CVE-2025-61915
+      - CVE-2026-107655
+      - CVE-2026-107885
+      - CVE-2026-107886
+      - CVE-2026-107888
+      - CVE-2026-107890
+      - CVE-2026-118978
+      - CVE-2026-27447
+      - CVE-2026-34978
+      - CVE-2026-34979
+      - CVE-2026-34980
+      - CVE-2026-34990
+      - CVE-2026-39314
+      - CVE-2026-39316
+      - CVE-2026-41079
+      - CVE-2026-55453
+      - CVE-2026-55480
+      - CVE-2026-61702
+      - CVE-2026-87875
+      # libgdk-pixbuf-2.0-0 libgdk-pixbuf2.0-common
+      - CVE-2026-16768
+      - CVE-2026-81893
+      # libglib2.0-0t64
+      - CVE-2026-113626
+      - CVE-2026-139844
+      - CVE-2026-140063
+      - CVE-2026-140124
+      - CVE-2026-86469
+      # libgnutls30t64
+      - CVE-2026-127039
+      - CVE-2026-127040
+      - CVE-2026-127231
+      # libgssapi-krb5-2 libk5crypto3 libkrb5-3 libkrb5support0
+      - CVE-2026-107708
+      - CVE-2026-107778
+      - CVE-2026-131917
+      - CVE-2026-131918
+      - CVE-2026-137717
+      - CVE-2026-138338
+      - CVE-2026-144713
+      - CVE-2026-144714
+      - CVE-2026-144715
+      - CVE-2026-144716
+      # libncursesw6 libtinfo6 ncurses-base ncurses-bin
+      - CVE-2025-69720
+      # libp11-kit0
+      - CVE-2026-13757
+      - CVE-2026-18938
+      # libpango-1.0-0 libpangocairo-1.0-0 libpangoft2-1.0-0
+      - CVE-2026-147322
+      - CVE-2026-147323
+      # libsndfile1
+      - CVE-2024-50613
+      - CVE-2026-37555
+      - CVE-2026-88372
+      - CVE-2026-88386
+      # libsystemd0 libudev1
+      - CVE-2026-15059
+      - CVE-2026-16742
+      # libvorbis0a libvorbisenc2
+      - CVE-2026-137078
+      - CVE-2026-137079
+      # libx11-6 libx11-data libx11-xcb1
+      - CVE-2026-88806
+      - CVE-2026-94283
+      - CVE-2026-94284
+      - CVE-2026-94285
+      # libxi6
+      - CVE-2026-109089
+      - CVE-2026-109090
+      - CVE-2026-93541
+      - CVE-2026-93542
+      - CVE-2026-93543
+      - CVE-2026-93544
+      - CVE-2026-93545
+      - CVE-2026-94281
+      - CVE-2026-94282
+      # libxml2
+      - CVE-2026-137067
+      - CVE-2026-137068
+      - CVE-2026-137069
+      - CVE-2026-137072
+      - CVE-2026-137082
+      - CVE-2026-6653
+      - CVE-2026-74860
+      - CVE-2026-76781
+      - CVE-2026-86138
+      - CVE-2026-86140
+      - CVE-2026-86142
+      - CVE-2026-86143
+      - CVE-2026-86144
+      # libxrender1
+      - CVE-2026-88807
+  - reason: >-
+      Debian has not published a fix. The package is only installed because another one depends on it. No process
+      of the container loads it.
+    expires: 2027-01-31
+    vulnerabilities:
+      # dpkg
+      - CVE-2026-91094
+      # libacl1
+      - CVE-2026-54369
+      - CVE-2026-54370
+      # libattr1
+      - CVE-2026-54371
+      # libpam-modules libpam-modules-bin libpam-runtime libpam0g
+      - CVE-2026-54411
+      # libsqlite3-0
+      - CVE-2026-119371
+      - CVE-2026-119372
+      - CVE-2026-119373
+      - CVE-2026-119374
+      - CVE-2026-119375
+      - CVE-2026-119376
+      - CVE-2026-119378
+      - CVE-2026-119379
+      - CVE-2026-119586
+      - CVE-2026-119591
+      - CVE-2026-145576
+      - CVE-2026-145577
+      - CVE-2026-152923
+      - CVE-2026-154739
+      - CVE-2026-154740
+      - CVE-2026-154741
+      - CVE-2026-154742
+      - CVE-2026-156327
+      - CVE-2026-156328
+      - CVE-2026-156329
+      - CVE-2026-156330
+      - CVE-2026-156331
+      - CVE-2026-156332
+      - CVE-2026-156333
+      - CVE-2026-156334
+      - CVE-2026-156335
+      - CVE-2026-50812
+      - CVE-2026-50813
+      # libssl3t64
+      - CVE-2026-120664
+      - CVE-2026-95690
+      # libtiff6
+      - CVE-2026-18495
+      - CVE-2026-36849
+      - CVE-2026-52490
+      # libxpm4
+      - CVE-2026-94287
+      # libxtst6
+      - CVE-2026-109088
+      - CVE-2026-94286

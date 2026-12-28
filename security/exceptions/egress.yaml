@@ -1,0 +1,53 @@
+exceptions:
+  - reason: >-
+      Ubuntu has not published a fix. The library is linked by Squid, which only relays encrypted connections
+      here: it does not end TLS, parse the content of websites, or authenticate users.
+    expires: 2027-01-31
+    vulnerabilities:
+      # gcc-16-base libgcc-s1 libstdc++6
+      - CVE-2026-114690
+      - CVE-2026-114691
+      - CVE-2026-115455
+      - CVE-2026-115456
+      - CVE-2026-125709
+      # libc-bin libc6
+      - CVE-2026-121757
+      - CVE-2026-145112
+      # libgnutls30t64
+      - CVE-2026-127039
+      - CVE-2026-127040
+      - CVE-2026-67693
+      - CVE-2026-88647
+      - CVE-2026-88648
+      - CVE-2026-95184
+      - CVE-2026-95210
+      # libgssapi-krb5-2 libk5crypto3 libkrb5-3 libkrb5support0
+      - CVE-2026-131917
+      # libp11-kit0
+      - CVE-2026-13757
+      - CVE-2026-18938
+  - reason: >-
+      Ubuntu has not published a fix. The proxy does not use the package.
+    expires: 2027-01-31
+    vulnerabilities:
+      # dash
+      - CVE-2026-102473
+      - CVE-2026-102474
+      # libsqlite3-0
+      - CVE-2026-145576
+      - CVE-2026-145577
+      - CVE-2026-154739
+      - CVE-2026-154740
+      # libssl3t64 openssl openssl-provider-legacy
+      - CVE-2026-120666
+      - CVE-2026-121481
+      - CVE-2026-35190
+      - CVE-2026-84785
+      - CVE-2026-88822
+      - CVE-2026-95690
+      # libtdb1
+      - CVE-2026-120376
+      - CVE-2026-125627
+      - CVE-2026-125633
+      - CVE-2026-135107
+      - CVE-2026-135109

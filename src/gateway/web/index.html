@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="light dark">
+    <title>Altana</title>
+    <link rel="icon" href="/assets/icon.svg">
+    <link rel="stylesheet" href="/assets/style.css">
+    <script type="module" src="/assets/app.js"></script>
+  </head>
+  <body>
+    <header>
+      <h1><img src="/assets/icon.svg" alt="" width="28" height="28"> Altana</h1>
+      <nav>
+        <a class="button primary" href="/browser/" target="altana-browser" data-text="openBrowser"></a>
+        <label>
+          <span class="hidden" data-text="language"></span>
+          <select id="language">
+            <option value="fr" lang="fr">Français</option>
+            <option value="en" lang="en">English</option>
+          </select>
+        </label>
+        <a class="button" href="/auth/logout" data-text="logout"></a>
+      </nav>
+    </header>
+    <main>
+      <p id="problem" role="alert" hidden></p>
+      <ul id="notices" role="status"></ul>
+      <section aria-labelledby="download-title">
+        <h2 id="download-title" data-text="downloads"></h2>
+        <p id="rules"></p>
+        <p class="empty" data-text="noDownload" hidden></p>
+        <ul id="download"></ul>
+      </section>
+      <section aria-labelledby="upload-title">
+        <h2 id="upload-title" data-text="uploads"></h2>
+        <p data-text="uploadRules"></p>
+        <p class="empty" data-text="noUpload" hidden></p>
+        <ul id="upload"></ul>
+      </section>
+    </main>
+    <template id="file">
+      <li>
+        <div class="name"><bdi></bdi></div>
+        <span class="state"></span>
+        <dl>
+          <div><dt data-text="size"></dt><dd class="size"></dd></div>
+          <div class="dated"><dt data-text="date"></dt><dd class="date"></dd></div>
+          <div class="dated"><dt data-text="expiry"></dt><dd class="expiry"></dd></div>
+          <div class="dated"><dt data-text="left"></dt><dd class="left"></dd></div>
+        </dl>
+        <div class="actions">
+          <a class="button primary transfer" data-text="download"></a>
+          <button type="button" class="delete" data-text="delete"></button>
+        </div>
+      </li>
+    </template>
+    <dialog id="confirmation" aria-labelledby="question">
+      <form method="dialog">
+        <p id="question"></p>
+        <div class="actions">
+          <button value="cancel" data-text="cancel" autofocus></button>
+          <button value="delete" class="danger" data-text="delete"></button>
+        </div>
+      </form>
+    </dialog>
+  </body>
+</html>

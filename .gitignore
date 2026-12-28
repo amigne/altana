@@ -13,7 +13,8 @@ backups/
 *.sqlite-*
 
 # Build and test output
-bin/
+/bin/
+/src/gateway/gateway
 dist/
 coverage*
 *.test

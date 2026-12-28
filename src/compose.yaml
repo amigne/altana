@@ -1,0 +1,207 @@
+# Altana. Every value that depends on the server comes from .env, see .env.example.
+name: ${ALTANA_INSTANCE:?}
+
+x-common: &common
+  restart: unless-stopped
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: [no-new-privileges]
+  logging:
+    driver: json-file
+    options:
+      max-size: 10m
+      max-file: "3"
+
+# The host has no address in these networks, and nothing in them reaches the Internet (ADR 0003).
+x-isolated: &isolated
+  internal: true
+  driver_opts:
+    com.docker.network.bridge.gateway_mode_ipv4: isolated
+    com.docker.network.bridge.gateway_mode_ipv6: isolated
+
+services:
+  gateway:
+    <<: *common
+    image: ${ALTANA_INSTANCE}-gateway
+    build: gateway
+    environment:
+      TZ: ${TZ:-Europe/Zurich}
+      ALTANA_HOST: ${ALTANA_HOST:?}
+      LOGIN_URL: http://login.${ALTANA_INSTANCE}.internal:9091
+      BROWSER_URL: http://browser.${ALTANA_INSTANCE}.internal:3000
+      DOWNLOAD_RETENTION_SECONDS: ${DOWNLOAD_RETENTION_SECONDS:-18000}
+      DOWNLOAD_INCOMPLETE_RETENTION_SECONDS: ${DOWNLOAD_INCOMPLETE_RETENTION_SECONDS:-3600}
+      DOWNLOAD_CLEANUP_INTERVAL_SECONDS: ${DOWNLOAD_CLEANUP_INTERVAL_SECONDS:-60}
+      DOWNLOAD_DELETE_AFTER_TRANSFER: ${DOWNLOAD_DELETE_AFTER_TRANSFER:-true}
+      DOWNLOAD_TRANSFER_GRACE_SECONDS: ${DOWNLOAD_TRANSFER_GRACE_SECONDS:-600}
+      DOWNLOAD_STALL_TIMEOUT_SECONDS: ${DOWNLOAD_STALL_TIMEOUT_SECONDS:-60}
+      UPLOAD_RETENTION_SECONDS: ${UPLOAD_RETENTION_SECONDS:-18000}
+      DOWNLOAD_MAX_FILE_SIZE: ${DOWNLOAD_MAX_FILE_SIZE:-5g}
+      DOWNLOAD_MAX_TOTAL_SIZE: ${DOWNLOAD_MAX_TOTAL_SIZE:-20g}
+      UPLOAD_MAX_FILE_SIZE: ${UPLOAD_MAX_FILE_SIZE:-5g}
+      UPLOAD_MAX_TOTAL_SIZE: ${UPLOAD_MAX_TOTAL_SIZE:-10g}
+      STORAGE_MIN_FREE_SPACE: ${STORAGE_MIN_FREE_SPACE:-5g}
+    volumes:
+      - gateway:/data
+      - downloads:/downloads
+      - uploads:/uploads
+    networks: [public, login, browser]
+    cpus: ${GATEWAY_CPUS:-1}
+    mem_limit: ${GATEWAY_MEMORY:-256m}
+    pids_limit: 256
+    # A list, because Compose does not replace variables in the keys of a mapping.
+    labels:
+      - traefik.enable=true
+      - traefik.docker.network=${TRAEFIK_NETWORK:-traefik-public}
+      - traefik.http.routers.${ALTANA_INSTANCE}-gateway.rule=Host(`${ALTANA_HOST:?}`)
+      - traefik.http.routers.${ALTANA_INSTANCE}-gateway.entrypoints=${TRAEFIK_ENTRYPOINT:-websecure}
+      - traefik.http.routers.${ALTANA_INSTANCE}-gateway.tls.certresolver=${TRAEFIK_CERT_RESOLVER:-letsencrypt}
+      # Traefik asks Authelia about every request, and about every WebSocket when it opens.
+      - traefik.http.routers.${ALTANA_INSTANCE}-gateway.middlewares=${ALTANA_INSTANCE}-login
+      - "traefik.http.middlewares.${ALTANA_INSTANCE}-login.forwardauth.address=\
+        http://authelia.${ALTANA_INSTANCE}.internal:9091/auth/api/authz/forward-auth"
+      - traefik.http.routers.${ALTANA_INSTANCE}-gateway.service=${ALTANA_INSTANCE}-gateway
+      - traefik.http.services.${ALTANA_INSTANCE}-gateway.loadbalancer.server.port=8080
+
+  authelia:
+    <<: *common
+    image: ${ALTANA_INSTANCE}-authelia
+    build: authelia
+    environment:
+      TZ: ${TZ:-Europe/Zurich}
+      ALTANA_HOST: ${ALTANA_HOST:?}
+      SESSION_EXPIRATION: ${SESSION_EXPIRATION:-12h}
+      SESSION_INACTIVITY: ${SESSION_INACTIVITY:-1h}
+      LOGIN_MAX_RETRIES: ${LOGIN_MAX_RETRIES:-3}
+      LOGIN_FIND_TIME: ${LOGIN_FIND_TIME:-2m}
+      LOGIN_BAN_TIME: ${LOGIN_BAN_TIME:-5m}
+      SMTP_ADDRESS: ${SMTP_ADDRESS:-}
+      SMTP_USERNAME: ${SMTP_USERNAME:-}
+      SMTP_SENDER: ${SMTP_SENDER:-}
+      AUTHELIA_SESSION_SECRET_FILE: /run/secrets/session
+      AUTHELIA_STORAGE_ENCRYPTION_KEY_FILE: /run/secrets/storage
+    secrets: [session, storage, smtp_password]
+    volumes:
+      - authelia:/data
+    networks:
+      # Traefik uses this name. The name of the service would not do: another application on the network of Traefik may
+      # have the same.
+      public:
+        aliases: ["authelia.${ALTANA_INSTANCE}.internal"]
+      # The gateway uses this one, which exists in this network only.
+      login:
+        aliases: ["login.${ALTANA_INSTANCE}.internal"]
+    cpus: ${AUTHELIA_CPUS:-1}
+    mem_limit: ${AUTHELIA_MEMORY:-512m}
+    pids_limit: 256
+    labels:
+      - traefik.enable=true
+      - traefik.docker.network=${TRAEFIK_NETWORK:-traefik-public}
+      - "traefik.http.routers.${ALTANA_INSTANCE}-authelia.rule=Host(`${ALTANA_HOST:?}`) && \
+        (Path(`/auth`) || PathPrefix(`/auth/`))"
+      - traefik.http.routers.${ALTANA_INSTANCE}-authelia.entrypoints=${TRAEFIK_ENTRYPOINT:-websecure}
+      - traefik.http.routers.${ALTANA_INSTANCE}-authelia.tls.certresolver=${TRAEFIK_CERT_RESOLVER:-letsencrypt}
+      - traefik.http.routers.${ALTANA_INSTANCE}-authelia.service=${ALTANA_INSTANCE}-authelia
+      - traefik.http.services.${ALTANA_INSTANCE}-authelia.loadbalancer.server.port=9091
+      # The rate of the second factor, for all addresses together.
+      - "traefik.http.routers.${ALTANA_INSTANCE}-codes.rule=Host(`${ALTANA_HOST:?}`) && Method(`POST`) && \
+        PathPrefix(`/auth/api/secondfactor/`)"
+      - traefik.http.routers.${ALTANA_INSTANCE}-codes.entrypoints=${TRAEFIK_ENTRYPOINT:-websecure}
+      - traefik.http.routers.${ALTANA_INSTANCE}-codes.tls.certresolver=${TRAEFIK_CERT_RESOLVER:-letsencrypt}
+      - traefik.http.routers.${ALTANA_INSTANCE}-codes.service=${ALTANA_INSTANCE}-authelia
+      - traefik.http.routers.${ALTANA_INSTANCE}-codes.middlewares=${ALTANA_INSTANCE}-everybody,${ALTANA_INSTANCE}-codes
+      # Traefik sets this header itself, so that all requests count together.
+      - traefik.http.middlewares.${ALTANA_INSTANCE}-everybody.headers.customrequestheaders.X-Altana-Codes=all
+      - traefik.http.middlewares.${ALTANA_INSTANCE}-codes.ratelimit.sourcecriterion.requestheadername=X-Altana-Codes
+      - traefik.http.middlewares.${ALTANA_INSTANCE}-codes.ratelimit.average=5
+      - traefik.http.middlewares.${ALTANA_INSTANCE}-codes.ratelimit.period=1m
+      - traefik.http.middlewares.${ALTANA_INSTANCE}-codes.ratelimit.burst=10
+
+  chromium:
+    <<: *common
+    image: ${ALTANA_INSTANCE}-chromium
+    build: chromium
+    # Collects the processes that Chromium leaves behind.
+    init: true
+    # Chromium saves its profile when it stops.
+    stop_grace_period: 30s
+    security_opt:
+      - no-new-privileges
+      # Docker's default profile, plus what the sandbox of Chromium needs (ADR 0002).
+      - seccomp:chromium/seccomp.json
+    environment:
+      TZ: ${TZ:-Europe/Zurich}
+      LANGUAGE: ${BROWSER_LANGUAGE:-fr}
+      PROFILE_MAX_SIZE: ${PROFILE_MAX_SIZE:-5g}
+      SELKIES_SUBFOLDER: /browser/
+      SELKIES_ALLOWED_ORIGINS: https://${ALTANA_HOST:?}
+      SELKIES_FRAMERATE: ${STREAM_FRAMERATE:-60}
+      SELKIES_VIDEO_BITRATE: ${STREAM_BITRATE:-8000}
+      SELKIES_ENCODER: ${STREAM_ENCODER:-h264enc}
+      SELKIES_AUDIO_BITRATE: ${STREAM_AUDIO_BITRATE:-128000}
+    volumes:
+      - profile:/config
+      - downloads:/downloads
+      - uploads:/uploads
+    tmpfs:
+      - /tmp
+      - /run/altana:uid=1000,gid=1000,mode=700
+    networks:
+      # The gateway uses this name, which exists in this network only.
+      browser:
+        aliases: ["browser.${ALTANA_INSTANCE}.internal"]
+      outbound: {}
+    depends_on:
+      egress:
+        condition: service_healthy
+    cpus: ${CHROMIUM_CPUS:-2}
+    mem_limit: ${CHROMIUM_MEMORY:-3g}
+    shm_size: ${CHROMIUM_SHARED_MEMORY:-1g}
+    pids_limit: ${CHROMIUM_PIDS:-2048}
+
+  egress:
+    <<: *common
+    image: ${ALTANA_INSTANCE}-egress
+    build: egress
+    environment:
+      TZ: ${TZ:-Europe/Zurich}
+      EGRESS_ALLOWED_PORTS: ${EGRESS_ALLOWED_PORTS:-80 443}
+      EGRESS_ALLOWED_DOMAINS: ${EGRESS_ALLOWED_DOMAINS:-}
+      SERVER_ADDRESSES: ${SERVER_ADDRESSES:?}
+    tmpfs:
+      - /run/egress:uid=13,gid=13,mode=700
+    networks: [outbound, internet]
+    cpus: ${EGRESS_CPUS:-1}
+    mem_limit: ${EGRESS_MEMORY:-256m}
+    pids_limit: 64
+
+networks:
+  # The network of the existing Traefik.
+  public:
+    name: ${TRAEFIK_NETWORK:-traefik-public}
+    external: true
+  # Between gateway and authelia.
+  login: *isolated
+  # Between gateway and chromium.
+  browser: *isolated
+  # Between chromium and egress.
+  outbound: *isolated
+  # Used by egress only.
+  internet:
+    enable_ipv6: ${EGRESS_IPV6:-false}
+
+# Created by "./altana init".
+secrets:
+  session:
+    file: secrets/session
+  storage:
+    file: secrets/storage
+  smtp_password:
+    file: secrets/smtp_password
+
+volumes:
+  authelia: {}
+  gateway: {}
+  profile: {}
+  downloads: {}
+  uploads: {}
