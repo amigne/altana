@@ -67,6 +67,24 @@ test("websites are reached through the proxy, and nothing else is", async () => 
   expect(candidates.filter((candidate) => / udp /i.test(candidate))).toEqual([]);
 });
 
+test("HTTPS and WebSockets work through the proxy", async () => {
+  await start({ args: ["--ignore-certificate-errors"] });
+  for (const [web, socket] of [
+    ["http", "ws"],
+    ["https", "wss"],
+  ]) {
+    expect(await remote.goto(`${web}://site.test/`)).toBeUndefined();
+    expect(await remote.evaluate("document.title")).toBe("Test site");
+    const answer = await remote.evaluate(`new Promise((resolve, reject) => {
+      const socket = new WebSocket("${socket}://site.test/echo");
+      socket.onopen = () => socket.send("hello");
+      socket.onmessage = ({ data }) => resolve(data);
+      socket.onerror = () => reject(new Error("${socket} failed"));
+    })`);
+    expect(answer).toBe("hello");
+  }
+});
+
 test("downloads go to their own directory", async () => {
   await start();
   await remote.goto(site);

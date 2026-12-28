@@ -14,6 +14,16 @@ All settings are in the file `src/.env`. Copy `src/.env.example` to create it. A
 | `TZ` | `Europe/Zurich` | Time zone |
 | `BROWSER_LANGUAGE` | `fr` | Language of the remote browser, for example `fr`, `en`, `de` or `it`. Websites follow the languages in Chromium's own settings, which keep the value of the first start. |
 
+## Websites that can be reached
+
+| Setting | Default | Meaning |
+| --- | --- | --- |
+| `SERVER_ADDRESSES` | none | Public addresses of the server, IPv4 and IPv6, separated by spaces. The remote browser cannot reach them. `ip address` lists them, except behind a router that translates addresses: then add the address of the router. |
+| `EGRESS_ALLOWED_PORTS` | `80 443` | Ports that the remote browser may use, separated by spaces |
+| `EGRESS_IPV6` | `false` | `true` if the server has IPv6 and the remote browser should use it |
+
+Private and reserved addresses are always refused, and so are names that lead to them. A setting that is not understood stops the outbound proxy: `docker compose logs egress` gives the reason.
+
 ## Limits of the containers
 
 | Setting | Default | Meaning |
