@@ -64,16 +64,19 @@ func run(ctx context.Context, settings config) (err error) {
 	// The parent context is cancelled, but the last requests may still end.
 	stopping, cancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
 	defer cancel()
-	if err := server.Shutdown(stopping); err != nil && !errors.Is(err, context.DeadlineExceeded) {
-		return err
+	err = server.Shutdown(stopping)
+	if errors.Is(err, context.DeadlineExceeded) {
+		return server.Close()
 	}
-	return nil
+	return err
 }
 
 func newHandler(settings config, files *files) http.Handler {
 	protected := http.NewServeMux()
 	protected.Handle(browserPath, files.rememberUser(newBrowser(settings)))
 	protected.HandleFunc("GET /api/files", files.serveList)
+	protected.HandleFunc("GET /api/files/{id}/content", files.serveContent)
+	protected.HandleFunc("DELETE /api/files/{id}", files.serveDeletion)
 	protected.Handle("GET /{$}", http.RedirectHandler(browserPath, http.StatusFound))
 
 	mux := http.NewServeMux()

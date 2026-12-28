@@ -32,6 +32,7 @@ type record struct {
 	state state
 	content
 	changedAt, completedAt, expiresAt time.Time
+	sent                              ranges
 }
 
 // content tells whether a file is still the same one.
@@ -103,7 +104,7 @@ func (s *store) transaction(ctx context.Context, change func(*sql.Tx) error) err
 // list returns the records of an area, or all of them if area is empty, in order of appearance.
 func (s *store) list(ctx context.Context, area string) (records []record, err error) {
 	rows, err := s.db.QueryContext(ctx, `SELECT id, area, path, owner, state, inode, size, modified_at, changed_at,
-		completed_at, expires_at FROM files WHERE ? IN ('', area) ORDER BY id`, area)
+		completed_at, expires_at, sent FROM files WHERE ? IN ('', area) ORDER BY id`, area)
 	if err != nil {
 		return nil, err
 	}
@@ -112,7 +113,7 @@ func (s *store) list(ctx context.Context, area string) (records []record, err er
 		var r record
 		var changed, completed, expires int64
 		if err := rows.Scan(&r.id, &r.area, &r.path, &r.owner, &r.state, &r.inode, &r.size, &r.modifiedAt, &changed,
-			&completed, &expires); err != nil {
+			&completed, &expires, &r.sent); err != nil {
 			return nil, err
 		}
 		r.changedAt, r.completedAt, r.expiresAt = time.Unix(0, changed), time.Unix(0, completed), time.Unix(0, expires)
@@ -132,11 +133,12 @@ func (s *store) save(ctx context.Context, r record) error {
 		completed, expires = r.completedAt.UnixNano(), r.expiresAt.UnixNano()
 	}
 	_, err := s.db.ExecContext(ctx, `INSERT INTO files (id, area, path, owner, state, inode, size, modified_at, changed_at,
-		completed_at, expires_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+		completed_at, expires_at, sent) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 		ON CONFLICT (id) DO UPDATE SET state = excluded.state, inode = excluded.inode, size = excluded.size,
 		modified_at = excluded.modified_at, changed_at = excluded.changed_at, completed_at = excluded.completed_at,
-		expires_at = excluded.expires_at`,
-		id, r.area, r.path, r.owner, r.state, r.inode, r.size, r.modifiedAt, r.changedAt.UnixNano(), completed, expires)
+		expires_at = excluded.expires_at, sent = excluded.sent`,
+		id, r.area, r.path, r.owner, r.state, r.inode, r.size, r.modifiedAt, r.changedAt.UnixNano(), completed, expires,
+		r.sent)
 	return err
 }
 

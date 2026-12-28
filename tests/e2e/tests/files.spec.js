@@ -1,3 +1,4 @@
+import { stat } from "node:fs/promises";
 import { expect, test } from "@playwright/test";
 import { downloadRemotely, listFiles } from "../helpers/files.js";
 import { RemoteBrowser } from "../helpers/remote.js";
@@ -31,4 +32,34 @@ test("files are followed and deleted at their expiry, even after a restart", asy
   await expect.poll(() => listFiles(page), { timeout: 45_000 }).toEqual({});
   expect(Date.now()).toBeGreaterThanOrEqual(Date.parse(report.expiresAt));
   expect(await inside("chromium", "ls -A /downloads")).toBe("");
+});
+
+test("the user receives a file, which is deleted after the grace period", async ({ page }) => {
+  await downloadRemotely(remote, "big.bin", "size=200000000");
+  const state = async () => (await listFiles(page))["big.bin"]?.state;
+  await expect.poll(state, { timeout: 15_000 }).toBe("available");
+  const address = `/api/files/${(await listFiles(page))["big.bin"].id}/content`;
+
+  // The user cancels a first transfer.
+  await page.evaluate(async (url) => {
+    const controller = new AbortController();
+    const response = await fetch(url, { signal: controller.signal });
+    await response.body.getReader().read();
+    controller.abort();
+  }, address);
+  await expect.poll(async () => (await listFiles(page))["big.bin"].transferring).toBe(false);
+  expect(await state()).toBe("available");
+
+  const started = page.waitForEvent("download");
+  await page.evaluate((url) => {
+    location.href = url;
+  }, address);
+  const download = await started;
+  expect(download.suggestedFilename()).toBe("big.bin");
+  expect((await stat(await download.path())).size).toBe(200_000_000);
+  await expect.poll(state).toBe("transferred");
+  const { expiresAt } = (await listFiles(page))["big.bin"];
+  await expect.poll(state, { timeout: 20_000 }).toBeUndefined();
+  expect(Date.now()).toBeGreaterThanOrEqual(Date.parse(expiresAt));
+  expect(await inside("chromium", "ls -A /downloads")).not.toContain("big.bin");
 });

@@ -35,13 +35,24 @@ type files struct {
 	store               *store
 	areas               []area
 	incompleteRetention time.Duration
-	now                 func() time.Time
+	// grace is the time between a complete transfer and the deletion of the file, if deleteAfterTransfer is set.
+	grace               time.Duration
+	deleteAfterTransfer bool
+	// stallTimeout is how long a client may accept nothing before its transfer is stopped.
+	stallTimeout time.Duration
+	now          func() time.Time
 	// mu makes a look at the directories, and what depends on it, one operation.
 	mu sync.Mutex
+	// active counts the transfers of each file.
+	active    map[int64]int
+	transfers sync.WaitGroup
 }
 
 func openFiles(ctx context.Context, c config) (*files, error) {
-	f := &files{incompleteRetention: c.incompleteRetention, now: time.Now}
+	f := &files{
+		incompleteRetention: c.incompleteRetention, grace: c.transferGrace, deleteAfterTransfer: c.deleteAfterTransfer,
+		stallTimeout: c.stallTimeout, now: time.Now, active: map[int64]int{},
+	}
 	for _, one := range []struct {
 		name, directory string
 		retention       time.Duration
@@ -62,7 +73,9 @@ func openFiles(ctx context.Context, c config) (*files, error) {
 	return f, nil
 }
 
+// close waits for the last transfers: the server must have stopped.
 func (f *files) close() error {
+	f.transfers.Wait()
 	var errs []error
 	for _, a := range f.areas {
 		errs = append(errs, a.root.Close())
@@ -229,7 +242,7 @@ func (f *files) scanArea(ctx context.Context, a area, owner string) error {
 			updated.completedAt = earliest(e.statusChangedAt, now)
 			updated.expiresAt = updated.completedAt.Add(a.retention)
 		}
-		if updated != r {
+		if !exists || updated.content != r.content || updated.state != r.state {
 			if err := f.store.save(ctx, updated); err != nil {
 				return err
 			}
@@ -277,10 +290,12 @@ func (f *files) cleanupArea(ctx context.Context, a area) error {
 		if r.state == incomplete {
 			expiry = r.changedAt.Add(f.incompleteRetention)
 		}
-		if now.Before(expiry) {
+		if now.Before(expiry) || f.active[r.id] > 0 {
 			continue
 		}
-		if err := f.remove(ctx, a, r); err != nil {
+		if err := f.remove(ctx, a, r); errors.Is(err, errChanged) {
+			continue // The next scan will see it.
+		} else if err != nil {
 			errs = append(errs, err)
 			continue
 		}
@@ -310,8 +325,9 @@ func (f *files) remove(ctx context.Context, a area, r record) error {
 		if e, err = newEntry(r.path, info); err != nil {
 			return err
 		}
-		if e.content != r.content {
-			return nil // It has just changed: the next scan will see it.
+		// An incomplete file changes all the time.
+		if e.inode != r.inode || r.state != incomplete && e.content != r.content {
+			return errChanged
 		}
 		err = a.root.Remove(r.path)
 	}

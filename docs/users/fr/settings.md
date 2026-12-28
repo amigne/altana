@@ -36,9 +36,14 @@ Les fichiers ne restent que peu de temps sur le serveur. Tous ces paramètres so
 | `DOWNLOAD_RETENTION_SECONDS` | `18000` (5 heures) | Un fichier téléchargé est supprimé après cette durée, comptée depuis la fin de son téléchargement |
 | `UPLOAD_RETENTION_SECONDS` | `18000` (5 heures) | Un fichier envoyé au navigateur distant est supprimé après cette durée, comptée depuis son arrivée |
 | `DOWNLOAD_INCOMPLETE_RETENTION_SECONDS` | `3600` (1 heure) | Un fichier incomplet est supprimé après cette durée sans activité. Cela comprend les téléchargements en pause, et ceux que Chromium retient jusqu'à votre confirmation. |
+| `DOWNLOAD_DELETE_AFTER_TRANSFER` | `true` | Un fichier téléchargé est supprimé peu après que vous l'avez reçu. Avec `false`, il est conservé jusqu'à son échéance. |
+| `DOWNLOAD_TRANSFER_GRACE_SECONDS` | `600` (10 minutes) | Temps entre un transfert complet vers votre ordinateur et la suppression. Vous pouvez transférer de nouveau le fichier pendant ce temps, qui recommence alors. |
+| `DOWNLOAD_STALL_TIMEOUT_SECONDS` | `60` | Un transfert s'arrête si votre ordinateur n'accepte rien pendant ce temps. Le fichier est conservé, et vous pouvez reprendre. |
 | `DOWNLOAD_CLEANUP_INTERVAL_SECONDS` | `60` | Temps entre deux contrôles, 60 au plus |
 
 Une modification des deux premiers paramètres ne s'applique qu'aux fichiers suivants.
+
+Un serveur web ne peut pas savoir si votre navigateur a enregistré un fichier. Il sait seulement qu'il en a envoyé tous les octets. Vérifiez le fichier sur votre ordinateur avant la fin des 10 minutes.
 
 ## Sites accessibles
 
