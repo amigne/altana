@@ -28,6 +28,16 @@ fail() {
       *) fail "SERVER_ADDRESSES: \"$address\" is not an address" ;;
     esac
   done
+  # Without domains, every website is allowed.
+  for domain in ${EGRESS_ALLOWED_DOMAINS:-}; do
+    # ".example.com" is this domain and all those below, "example.com" only this one.
+    case $domain in
+      *[!0-9a-zA-Z.-]* | *..* | *. | -*) fail "EGRESS_ALLOWED_DOMAINS: \"$domain\" is not a domain" ;;
+      *[a-zA-Z]*) echo "acl allowed_domains dstdomain -n $domain" ;;
+      *) fail "EGRESS_ALLOWED_DOMAINS: \"$domain\" is not a domain" ;;
+    esac
+  done
+  if [ -n "${EGRESS_ALLOWED_DOMAINS:-}" ]; then echo "http_access deny !allowed_domains"; fi
 } >/run/egress/settings.conf
 
 exec /usr/sbin/squid-gnutls -N -f /etc/squid/squid.conf

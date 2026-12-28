@@ -17,6 +17,7 @@ RECORDS = {
     "private": [PRIVATE],
     "mixed": [PUBLIC, PRIVATE],
     "mixed-reversed": [PRIVATE, PUBLIC],
+    **{name: [PUBLIC] for name in ("www.public", "notpublic", "tree", "www.tree", "a.b.tree", "nottree")},
     "public6": [PUBLIC6],
     "private6": [PRIVATE6],
     "mixed6": [PUBLIC, PRIVATE6],

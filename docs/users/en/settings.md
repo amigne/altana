@@ -58,9 +58,26 @@ A web server cannot know whether your browser saved a file. It only knows that i
 | --- | --- | --- |
 | `SERVER_ADDRESSES` | none | Public addresses of the server, IPv4 and IPv6, separated by spaces. The remote browser cannot reach them. `ip address` lists them, except behind a router that translates addresses: then add the address of the router. |
 | `EGRESS_ALLOWED_PORTS` | `80 443` | Ports that the remote browser may use, separated by spaces |
+| `EGRESS_ALLOWED_DOMAINS` | none | If set, only these domains can be visited, separated by spaces |
 | `EGRESS_IPV6` | `false` | `true` if the server has IPv6 and the remote browser should use it |
 
 Private and reserved addresses are always refused, and so are names that lead to them. A setting that is not understood stops the outbound proxy: `docker compose logs egress` gives the reason.
+
+### Allow some websites only
+
+By default, every public website can be visited. To restrict the remote browser, list domains in `EGRESS_ALLOWED_DOMAINS`:
+
+| Value | Allowed |
+| --- | --- |
+| `example.com` | `example.com` only |
+| `.example.com` | `example.com`, `www.example.com`, `a.b.example.com` and all other names below it |
+
+For example, `EGRESS_ALLOWED_DOMAINS=.wikipedia.org .wikimedia.org www.example.com`. The other rules still apply.
+
+- Most websites load pictures, scripts or fonts from other domains, and look broken if these are missing. Chromium shows them under **Network** in its developer tools (F12).
+- Write the names without `https://`, port, path or `*`. A name with accents needs its technical form, for example `xn--caf-dma.example`.
+- Numeric addresses are refused.
+- The list compares the names that Chromium asks for. It is not a protection against a website that is in the list and forwards requests elsewhere.
 
 ## Picture and sound
 

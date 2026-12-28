@@ -148,6 +148,7 @@ services:
     environment:
       TZ: ${TZ:-Europe/Zurich}
       EGRESS_ALLOWED_PORTS: ${EGRESS_ALLOWED_PORTS:-80 443}
+      EGRESS_ALLOWED_DOMAINS: ${EGRESS_ALLOWED_DOMAINS:-}
       SERVER_ADDRESSES: ${SERVER_ADDRESSES:?}
     tmpfs:
       - /run/egress:uid=13,gid=13,mode=700
