@@ -40,6 +40,14 @@ directory() {
 d=$(directory version)
 echo 1.2 >"$d/VERSION"
 detects "an invalid version" "does not hold" check_version "$d"
+d=$(directory acceptance)
+mkdir "$d/docs" "$d/specs"
+printf '## 13. Acceptance criteria\n| 1 | a | b |\n| 2 | a | b |\n## 14. x\n' >"$d/specs/requirements.md"
+# shellcheck disable=SC2016 # These are not commands.
+printf '| 1 | a | `VERSION`: "0.0.0"; `VERSION`: "missing" |\n' >"$d/docs/acceptance.md"
+echo 0.0.0 >"$d/VERSION"
+detects "a scenario without a test" "Scenario 2 has no test" check_acceptance "$d"
+detects "a test that does not exist" 'VERSION does not contain "missing"' check_acceptance "$d"
 
 d=$(directory markdown)
 cp .markdownlint-cli2.yaml "$d/"

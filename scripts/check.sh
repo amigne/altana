@@ -33,6 +33,7 @@ done
 for build in "${builds[@]}"; do wait "$build"; done
 
 check "Version" check_version "$root"
+check "Acceptance scenarios" check_acceptance "$root"
 check "Markdown" check_markdown "$root"
 check "YAML" check_yaml "$root"
 check "Python" check_python "$root"

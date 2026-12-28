@@ -17,6 +17,7 @@ Altana is designed for a server running Debian 13, Docker Compose and an existin
 
 - [User documentation, in French and English](docs/users/README.md)
 - [Requirements specification](specs/requirements.md)
+- [Acceptance scenarios and their tests](docs/acceptance.md)
 - [Development rules](AGENTS.md)
 - [Changelog](CHANGELOG.md)
 
