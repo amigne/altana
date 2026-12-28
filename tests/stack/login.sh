@@ -96,13 +96,13 @@ expect "only the administrator gives a new password" 404 \
 visitor=8
 first_factor "$password" >/dev/null
 cookie="authelia_session=$(session_cookie)"
-# wrong_codes <path>: the answers to 15 wrong codes, from 5 addresses at the same time. Each request writes the host and
+# wrong_codes <path>: the answers to 40 wrong codes, from 5 addresses at the same time. Each request writes the host and
 # the headers in another way.
 wrong_codes() {
   # shellcheck disable=SC2016 # The variables belong to the inner shell.
   for _ in {1..5}; do
     docker run --rm --network "$public" --entrypoint bash "$CHROMIUM_IMAGE" -c '
-      for i in 1 2 3; do
+      for i in {1..8}; do
         curl --silent --insecure --output /dev/null --write-out "%{http_code}\n" --resolve "$0:443:$1" --cookie "$2" \
           --header "Host: $0:$((RANDOM + i))" --header "X-Altana-Codes: $RANDOM" \
           --header "Content-Type: application/json" --data "{\"token\":\"000000\"}" "https://$0$3"
