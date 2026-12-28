@@ -45,6 +45,7 @@ Les fichiers ne restent que peu de temps sur le serveur. Les durées sont des no
 | `UPLOAD_MAX_FILE_SIZE` | `5g` | Taille maximale d'un fichier envoyé au navigateur distant |
 | `UPLOAD_MAX_TOTAL_SIZE` | `10g` | Taille maximale de tous les fichiers envoyés ensemble |
 | `STORAGE_MIN_FREE_SPACE` | `5g` | Espace qui doit rester libre sur le disque du serveur |
+| `PROFILE_MAX_SIZE` | `5g` | Espace pour les données que les sites conservent dans le navigateur distant, et pour son cache, au moins `500m`. Quand il est plein, Chromium supprime les données des sites que vous n'avez pas utilisés depuis le plus longtemps, ou refuse les nouvelles données. Si le profil devient tout de même plus grand, le navigateur distant redémarre sans les données des sites. Les cookies, les favoris, les mots de passe et l'historique sont conservés. |
 
 Une modification des deux premiers paramètres et des tailles ne s'applique qu'aux fichiers suivants.
 

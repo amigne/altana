@@ -6,6 +6,17 @@
 set -euo pipefail
 
 profile=/config/profile
+# The data of websites takes at most 80 % of the space, and the cache 10 %. The rest is for the history and the like.
+space=${PROFILE_MAX_SIZE:-5g}
+if ! [[ $space =~ ^[1-9][0-9]*[kKmMgGtT]?$ ]]; then
+  echo "PROFILE_MAX_SIZE must be a size such as 500m or 5g" >&2
+  exit 1
+fi
+space=$(numfmt --from=iec "${space^^}")
+if [ "$space" -lt $((500 * 1024 * 1024)) ]; then
+  echo "PROFILE_MAX_SIZE must be 500m or more" >&2
+  exit 1
+fi
 
 session() {
   # A lock left by a container that no longer exists would prevent Chromium from starting.
@@ -36,10 +47,44 @@ stop_chromium() {
   done
 }
 
+# The limits of Chromium do not cover everything that a website can write, such as its local storage.
+is_full() { [ "$(du --summarize --block-size=1 /config 2>/dev/null | cut -f 1)" -gt "$space" ]; }
+
+# make_space deletes what websites wrote until the profile respects its limit. The history, the bookmarks, the passwords
+# and the cookies are kept.
+make_space() {
+  local data
+  # The temporary data comes first.
+  for data in blob_storage Cache 'Code Cache' 'Session Storage' 'Local Storage' 'Service Worker' WebStorage IndexedDB \
+    'File System'; do
+    is_full || return 0
+    echo "The profile is larger than PROFILE_MAX_SIZE: deleting \"$data\"" >&2
+    rm -rf "$profile/Default/$data" || true
+  done
+  ! is_full || echo "The rest of the profile is larger than PROFILE_MAX_SIZE, which is too small" >&2
+}
+
 chromium() {
+  local process i too_small
   while true; do
+    make_space
+    too_small=$(is_full && echo yes || true)
     /usr/lib/chromium/chromium --user-data-dir="$profile" --ozone-platform=wayland --password-store=basic \
-      --no-first-run --no-default-browser-check --start-maximized || true
+      --no-first-run --no-default-browser-check --start-maximized --disk-cache-size=$((space / 10)) \
+      --enable-features=StorageQuotaSettings:PoolSizeBytes/$((space * 8 / 10))/PoolSizeRatio/1.0 &
+    process=$!
+    while kill -0 "$process" 2>/dev/null; do
+      sleep 5
+      # Another start would not help if the rest of the profile is already too large.
+      if [ -n "$too_small" ] || ! is_full; then continue; fi
+      kill "$process" 2>/dev/null || true
+      for ((i = 0; i < 100; i++)); do
+        kill -0 "$process" 2>/dev/null || break
+        sleep 0.1
+      done
+      kill -KILL "$process" 2>/dev/null || true
+    done
+    wait "$process" || true
     sleep 1
   done
 }

@@ -164,6 +164,7 @@ A web server cannot prove that a standard browser saved a file to disk. It only 
 - ST-1. Configurable limits apply to the size of one file, to the total size, and to the free disk space that must remain.
 - ST-2. When a limit is reached, the operation is refused or stopped, the incomplete file is removed, and the interface explains why.
 - ST-3. Chromium writes its downloads directly to disk, so `gateway` enforces the limits by monitoring. A limit can be exceeded briefly; the free-space reserve must be large enough to absorb this.
+- ST-4. The browser profile has a configurable maximum size. When websites exceed it, their data is deleted.
 
 ### 9.6 Settings
 
@@ -182,6 +183,7 @@ A web server cannot prove that a standard browser saved a file to disk. It only 
 | `UPLOAD_MAX_FILE_SIZE` | 5 GiB |
 | `UPLOAD_MAX_TOTAL_SIZE` | 10 GiB |
 | `STORAGE_MIN_FREE_SPACE` | 5 GiB |
+| `PROFILE_MAX_SIZE` | 5 GiB |
 
 `DOWNLOAD_CLEANUP_INTERVAL_SECONDS` applies to uploads too and cannot exceed 60.
 

@@ -45,6 +45,7 @@ Files stay on the server for a short time only. Times are numbers of seconds. Si
 | `UPLOAD_MAX_FILE_SIZE` | `5g` | Largest size of a file sent to the remote browser |
 | `UPLOAD_MAX_TOTAL_SIZE` | `10g` | Largest size of all sent files together |
 | `STORAGE_MIN_FREE_SPACE` | `5g` | Space that must remain free on the disk of the server |
+| `PROFILE_MAX_SIZE` | `5g` | Space for the data that websites keep in the remote browser, and for its cache, `500m` at least. When it is full, Chromium deletes the data of the websites that you have not used for the longest time, or refuses new data. If the profile becomes larger all the same, the remote browser starts again without the data of websites. Cookies, bookmarks, passwords and the history are kept. |
 
 A change of the first two settings and of the sizes applies to the next files only.
 
