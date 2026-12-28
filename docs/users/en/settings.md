@@ -1,0 +1,25 @@
+# Settings
+
+All settings are in the file `src/.env`. Copy `src/.env.example` to create it. A change takes effect after `docker compose up --detach` in the directory `src`.
+
+## Server
+
+| Setting | Default | Meaning |
+| --- | --- | --- |
+| `ALTANA_INSTANCE` | `altana` | Name of the instance: lowercase letters, digits and hyphens. The containers, networks, volumes and Traefik routers are named after it. To run two instances on one server, give each its own directory, name and host name. |
+| `ALTANA_HOST` | none | Host name of the instance. It must contain a dot. Do not serve another application under one of its subdomains: browsers would send it Altana's login cookie. |
+| `TRAEFIK_NETWORK` | `traefik-public` | Docker network of the existing Traefik |
+| `TRAEFIK_ENTRYPOINT` | `websecure` | HTTPS entry point of Traefik |
+| `TRAEFIK_CERT_RESOLVER` | `letsencrypt` | Certificate resolver of Traefik |
+| `TZ` | `Europe/Zurich` | Time zone |
+
+## Limits of the containers
+
+| Setting | Default | Meaning |
+| --- | --- | --- |
+| `CHROMIUM_CPUS` | `2` | Processors for the browser. It cannot exceed the number of processors of the server. |
+| `CHROMIUM_MEMORY` | `3g` | Memory for the browser |
+| `CHROMIUM_SHARED_MEMORY` | `1g` | Part of this memory that the browser's processes share |
+| `CHROMIUM_PIDS` | `2048` | Number of processes and threads of the browser |
+| `GATEWAY_CPUS`, `EGRESS_CPUS` | `1` | Processors for the gateway and for the outbound proxy |
+| `GATEWAY_MEMORY`, `EGRESS_MEMORY` | `256m` | Memory for the gateway and for the outbound proxy |

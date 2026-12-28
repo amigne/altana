@@ -11,3 +11,4 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Requirements specification, development rules and continuous integration.
 - Decision records on Authelia, the Chromium sandbox, network isolation, uploads and the outbound proxy, each with its test.
 - Go checks, image scanning with reviewed exceptions, and an end-to-end test stack.
+- Compose stack with isolated networks: gateway, browser and outbound proxy.
