@@ -55,7 +55,7 @@ check "Failures are detected" tests/checks/detects-failures.sh
 # A browser drops its connections when a network appears on its machine, as Docker does for the other tests. The
 # end-to-end tests are therefore alone with Docker.
 check "End-to-end tests" flock "$logs/docker" tests/e2e/run.sh
-for test in isolation login gateway; do
+for test in isolation login gateway maintenance; do
   check "Stack: $test" flock --shared "$logs/docker" "tests/stack/$test.sh"
 done
 for test in authelia egress network sandbox upload; do

@@ -7,9 +7,15 @@ usage() {
   cat <<'EOF'
 Usage: ./altana COMMAND
 
-  init                  Create the secrets of this instance. Existing ones are kept.
+  install               Check the server, create the secrets, then build and start this instance.
   user NAME EMAIL       Create the user, or give a new password to the existing one.
   messages              Show the messages of Authelia, such as the codes to add a second factor.
+  update                Make a backup, then build and start the version that is in this directory.
+  backup [FILE]         Save the settings, the accounts and the browser profile. Files in transit are left out.
+  restore FILE          Install this instance from a backup. With --replace after FILE, replace its present data.
+  remove                Remove the containers, networks and images. The data is kept.
+  remove --delete-data  Also delete the data, after a confirmation. Settings and backups are kept.
+  init                  Only create the secrets. Existing ones are kept.
 EOF
 }
 
@@ -64,8 +70,187 @@ messages() {
 # setting <name>: a value of the .env file, as Compose reads it.
 setting() { docker compose config --environment | sed -n "s/^$1=//p"; }
 
+# check_server refuses to start if something is missing, before anything changes.
+check_server() {
+  local command instance directory host network
+  for command in docker openssl tar; do
+    command -v "$command" >/dev/null || fail "The command \"$command\" is missing."
+  done
+  docker info >/dev/null 2>&1 || fail "Docker does not answer. Is it running, and may this user use it?"
+  docker compose version >/dev/null 2>&1 || fail "The Compose plugin of Docker is missing."
+  [ -f .env ] || fail "There is no file .env. Copy .env.example to .env, and adapt it."
+  docker compose config --quiet || fail "The file .env is not complete."
+  host=$(setting ALTANA_HOST)
+  [[ $host == *.* && $host != browser.example.com ]] || fail "ALTANA_HOST in .env is not the host name of this server."
+  network=$(setting TRAEFIK_NETWORK)
+  docker network inspect "${network:-traefik-public}" >/dev/null 2>&1 ||
+    fail "The Docker network \"${network:-traefik-public}\" does not exist. TRAEFIK_NETWORK is the network of Traefik."
+  instance=$(setting ALTANA_INSTANCE)
+  while read -r directory; do
+    [ "$directory" = "$PWD" ] || fail "Another instance is named \"$instance\", in $directory. Change ALTANA_INSTANCE."
+  done < <(docker ps --all --filter "label=com.docker.compose.project=$instance" \
+    --format '{{.Label "com.docker.compose.project.working_dir"}}' | sort -u)
+}
+
+has_volume() { docker volume inspect "$(setting ALTANA_INSTANCE)_$1" >/dev/null 2>&1; }
+
+# start builds and starts everything, then checks what the settings of the server could break.
+start() {
+  local instance network gateway i
+  instance=$(setting ALTANA_INSTANCE)
+  docker compose build
+  docker compose up --detach --wait --remove-orphans || fail "A container does not start: docker compose logs"
+  for network in login browser outbound; do
+    # An old version of Docker ignores the option that keeps the host out of these networks.
+    for gateway in $(docker network inspect "${instance}_$network" --format '{{range .IPAM.Config}}{{println .Gateway}}{{end}}'); do
+      [[ $gateway =~ ^[0-9a-fA-F.:]+$ ]] || continue
+      docker compose stop
+      fail "This version of Docker does not isolate the network \"$network\" from the server. Update Docker."
+    done
+  done
+  for ((i = 0; i < 60; i++)); do
+    if docker compose exec --no-TTY chromium pgrep --full -- '--type=renderer' >/dev/null; then return; fi
+    sleep 1
+  done
+  docker compose stop
+  fail "Chromium does not start. Its sandbox needs unprivileged user namespaces, which this server may not allow."
+}
+
+install() {
+  check_server
+  if [ ! -s secrets/storage ] && has_volume authelia; then
+    fail "This instance has data, but its secrets are missing. Restore a backup, or put the directory \"secrets\" back."
+  fi
+  init
+  start
+  echo "Altana is installed at https://$(setting ALTANA_HOST)"
+  echo "If it is new, create the user: ./altana user NAME EMAIL"
+}
+
+update() {
+  check_server
+  [ -s secrets/storage ] || fail "Altana is not installed in this directory."
+  local before after image
+  backup
+  before=$(docker compose images --quiet | sort -u)
+  start
+  after=$(docker compose images --quiet | sort -u)
+  # Images that this instance no longer uses.
+  for image in $(comm -23 <(echo "$before") <(echo "$after")); do
+    docker image rm "$image" >/dev/null 2>&1 || true
+  done
+  echo "Altana is up to date: $(version)"
+}
+
+version() { cat ../VERSION; }
+
+# The caches of Chromium, which it creates again. Other directories hold data of the user or of websites.
+caches='Cache|Code Cache|GPUCache|GPUPersistentCache|DawnGraphiteCache|DawnWebGPUCache|GrShaderCache'
+caches+='|GraphiteDawnCache|ShaderCache|component_crx_cache|extensions_crx_cache'
+
+backup() {
+  local file=${1:-} instance running status=0
+  check_server
+  [ -s secrets/storage ] && has_volume authelia || fail "Altana is not installed in this directory."
+  instance=$(setting ALTANA_INSTANCE)
+  if [ -z "$file" ]; then
+    (umask 077 && mkdir -p backups)
+    file=backups/$instance-$(date --utc +%Y%m%dT%H%M%SZ).tar.gz
+  fi
+  [ ! -e "$file" ] || fail "$file already exists."
+  # Nobody writes to the databases while they are copied.
+  running=$(docker compose ps --services --status running | grep -xE 'chromium|authelia' || true)
+  # shellcheck disable=SC2086 # One word per service.
+  [ -z "$running" ] || docker compose stop $running
+  # The caches are large and useless in a backup. The tar of this image cannot leave them out.
+  docker run --rm --network none --read-only --cap-drop ALL --security-opt no-new-privileges \
+    --volume "${instance}_profile:/profile" --entrypoint sh "$instance-authelia" -c '
+      rm -f /profile/profile/Singleton*
+      find /profile -type d | grep -E "/($0)\$" | while IFS= read -r directory; do rm -rf "$directory"; done
+    ' "$caches" || status=$?
+  # Root may read everything here, but has no other privilege.
+  (umask 077 && docker run --rm --network none --read-only --user 0 --cap-drop ALL --cap-add DAC_READ_SEARCH \
+    --security-opt no-new-privileges --workdir /backup --volume "$PWD/.env:/backup/.env:ro" \
+    --volume "$PWD/secrets:/backup/secrets:ro" --volume "$PWD/../VERSION:/backup/VERSION:ro" \
+    --volume "${instance}_authelia:/backup/authelia:ro" --volume "${instance}_profile:/backup/profile:ro" \
+    --entrypoint tar "$instance-authelia" -cz -f - VERSION .env secrets authelia profile \
+    >"$file.new") || status=$?
+  # shellcheck disable=SC2086
+  [ -z "$running" ] || docker compose up --detach --wait --no-build --no-deps $running
+  if [ "$status" -ne 0 ]; then
+    rm -f "$file.new"
+    fail "The backup failed."
+  fi
+  mv "$file.new" "$file"
+  echo "Backup: $file"
+  echo "It contains secrets and the sessions of websites. Keep a copy elsewhere, in a safe place."
+}
+
+restore() {
+  local file=${1:-} replace=${2:-} instance names name temporary oldest volume
+  [ -f "$file" ] || fail "Usage: ./altana restore FILE [--replace]"
+  [ -z "$replace" ] || [ "$replace" = --replace ] || fail "Usage: ./altana restore FILE [--replace]"
+  names=$(tar -tzf "$file") || fail "$file is not a backup."
+  for name in VERSION .env secrets/storage authelia/ profile/; do
+    grep --quiet --line-regexp --fixed-strings "$name" <<<"$names" || fail "$file is not a backup of Altana: no $name."
+  done
+  if [ -e secrets/storage ] && [ -z "$replace" ]; then
+    fail "An instance is already installed in this directory. To replace its accounts and its profile, add --replace."
+  fi
+  temporary=$(mktemp -d "$PWD/secrets.XXXXXX")
+  # shellcheck disable=SC2064 # The name is known now.
+  trap "rm -rf '$temporary'" EXIT
+  tar -xzf "$file" -C "$temporary" --no-same-owner VERSION .env secrets
+  oldest=$(printf '%s\n' "$(cut -d- -f1 "$temporary/VERSION")" "$(version | cut -d- -f1)" | sort --version-sort | head -n 1)
+  [ "$oldest" = "$(cut -d- -f1 "$temporary/VERSION")" ] ||
+    fail "The backup comes from version $(cat "$temporary/VERSION"), which is newer than this one. Update Altana first."
+  if [ -e .env ]; then
+    echo "The present file .env is kept."
+  else
+    command install -m 600 "$temporary/.env" .env
+    echo "The file .env comes from the backup. On another server, adapt SERVER_ADDRESSES in it, then: ./altana update"
+  fi
+  check_server
+  instance=$(setting ALTANA_INSTANCE)
+  if has_volume authelia && [ -z "$replace" ]; then
+    fail "The instance \"$instance\" already has data. To replace it, add --replace."
+  fi
+  docker compose build
+  docker compose down
+  for volume in authelia profile; do
+    ! has_volume "$volume" || docker volume rm "${instance}_$volume" >/dev/null
+  done
+  rm -rf secrets
+  mv "$temporary/secrets" secrets
+  chmod 700 secrets
+  docker compose create
+  docker run --rm --interactive --network none --read-only --cap-drop ALL --security-opt no-new-privileges \
+    --volume "${instance}_authelia:/backup/authelia" --volume "${instance}_profile:/backup/profile" \
+    --entrypoint tar "$instance-authelia" -xz -f - -C /backup authelia profile <"$file"
+  start
+  echo "Altana is restored at https://$(setting ALTANA_HOST)"
+}
+
+remove() {
+  local option=${1:-} instance answer
+  [ -z "$option" ] || [ "$option" = --delete-data ] || fail "Usage: ./altana remove [--delete-data]"
+  check_server
+  instance=$(setting ALTANA_INSTANCE)
+  if [ -z "$option" ]; then
+    docker compose down --remove-orphans --rmi all
+    echo "Altana is removed. Its data is kept: \"./altana install\" starts it again, \"./altana remove --delete-data\" deletes it."
+    return
+  fi
+  echo "This deletes the accounts, the browser profile, the files and the secrets of \"$instance\". They cannot be recovered."
+  read -r -p "Write the name of the instance to confirm: " answer || true
+  [ "$answer" = "$instance" ] || fail "Nothing was deleted."
+  docker compose down --remove-orphans --rmi all --volumes
+  rm -rf secrets
+  echo "Altana and its data are removed. The file .env and the directory \"backups\" remain."
+}
+
 case ${1:-} in
-  init | user | messages) "$@" ;;
+  init | install | user | messages | update | backup | restore | remove) "$@" ;;
   '' | help | --help | -h) usage ;;
   *)
     usage >&2

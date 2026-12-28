@@ -22,7 +22,7 @@ Altana is designed for a server running Debian 13, Docker Compose and an existin
 
 ## Checks
 
-`scripts/check.sh` runs every check that CI runs. It needs Bash, Git, Node.js 22 or later, Go, a C compiler, Python 3 and Docker with Compose. A check that the machine cannot run, for example because it has no IPv6, prints `NOT TESTED`; CI runs them all.
+`scripts/check.sh` runs every check that CI runs. It needs Bash, Git, Node.js 22 or later, Go, a C compiler, Python 3, Docker with Compose, Firefox, Xvfb and PulseAudio. A check that the machine cannot run, for example because it has no IPv6, prints `NOT TESTED`; CI runs them all.
 
 Vulnerabilities of third-party images are accepted only if they are listed in [`security/exceptions`](security/exceptions/README.md).
 

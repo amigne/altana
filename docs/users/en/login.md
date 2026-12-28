@@ -4,14 +4,13 @@ Altana asks for a password and for a second factor. Nothing is reachable without
 
 ## Create the user
 
-In the directory `src`:
+The administrator does this on the server, in the directory `src`, after the [installation](administration.md):
 
 ```sh
-./altana init
 ./altana user alice alice@example.com
 ```
 
-The first command creates the secrets of this instance, in the directory `secrets`. Do not copy them anywhere except in your backups. The second one shows a random password, once. Run it again to give the user a new password. The other sessions of the user stay open until they end.
+The command shows a random password, once. Run it again to give the user a new password. The other sessions of the user stay open until they end.
 
 ## First login
 
