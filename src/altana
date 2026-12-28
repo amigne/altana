@@ -157,8 +157,20 @@ installed_version() {
 caches='Cache|Code Cache|GPUCache|GPUPersistentCache|DawnGraphiteCache|DawnWebGPUCache|GrShaderCache'
 caches+='|GraphiteDawnCache|ShaderCache|component_crx_cache|extensions_crx_cache'
 
+# What a backup must put right when it ends or is interrupted: the services that it stopped, and its unfinished file.
+stopped=() unfinished=
+end_backup() {
+  # Another Ctrl+C must not leave Altana stopped.
+  trap '' INT TERM HUP
+  [ -z "$unfinished" ] || rm -f "$unfinished.new" "$unfinished.version"
+  [ "${#stopped[@]}" -eq 0 ] || docker compose up --detach --wait --no-build --no-deps "${stopped[@]}" >/dev/null 2>&1 ||
+    echo "Altana does not start again: docker compose up --detach" >&2
+  stopped=() unfinished=
+  trap - EXIT INT TERM HUP
+}
+
 backup() {
-  local file=${1:-} instance running status=0
+  local file=${1:-} instance status=0
   check_server
   [ -s secrets/storage ] && has_volume authelia || fail "Altana is not installed in this directory."
   instance=$(setting ALTANA_INSTANCE)
@@ -168,31 +180,29 @@ backup() {
   fi
   [ ! -e "$file" ] || fail "$file already exists."
   # Nobody writes to the databases while they are copied.
-  running=$(docker compose ps --services --status running | grep -xE 'chromium|authelia' || true)
-  # shellcheck disable=SC2086 # One word per service.
-  [ -z "$running" ] || docker compose stop $running
+  trap end_backup EXIT
+  trap 'exit 130' INT TERM HUP
+  unfinished=$file
+  mapfile -t stopped < <(docker compose ps --services --status running | grep -xE 'chromium|authelia')
+  [ "${#stopped[@]}" -eq 0 ] || docker compose stop "${stopped[@]}"
   # The caches are large and useless in a backup. The tar of this image cannot leave them out.
-  docker run --rm --network none --read-only --cap-drop ALL --security-opt no-new-privileges \
+  # "--init" lets Ctrl+C stop these containers.
+  docker run --rm --init --network none --read-only --cap-drop ALL --security-opt no-new-privileges \
     --volume "${instance}_profile:/profile" --entrypoint sh "$instance-authelia" -c '
       rm -f /profile/profile/Singleton*
       find /profile -type d | grep -E "/($0)\$" | while IFS= read -r directory; do rm -rf "$directory"; done
     ' "$caches" || status=$?
   (umask 077 && installed_version >"$file.version")
   # Root may read everything here, but has no other privilege.
-  (umask 077 && docker run --rm --network none --read-only --user 0 --cap-drop ALL --cap-add DAC_READ_SEARCH \
+  (umask 077 && docker run --rm --init --network none --read-only --user 0 --cap-drop ALL --cap-add DAC_READ_SEARCH \
     --security-opt no-new-privileges --workdir /backup --volume "$PWD/.env:/backup/.env:ro" \
     --volume "$PWD/secrets:/backup/secrets:ro" --volume "$(realpath "$file.version"):/backup/VERSION:ro" \
     --volume "${instance}_authelia:/backup/authelia:ro" --volume "${instance}_profile:/backup/profile:ro" \
     --entrypoint tar "$instance-authelia" -cz -f - VERSION .env secrets authelia profile \
     >"$file.new") || status=$?
-  rm -f "$file.version"
-  # shellcheck disable=SC2086
-  [ -z "$running" ] || docker compose up --detach --wait --no-build --no-deps $running
-  if [ "$status" -ne 0 ]; then
-    rm -f "$file.new"
-    fail "The backup failed."
-  fi
+  [ "$status" -eq 0 ] || fail "The backup failed."
   mv "$file.new" "$file"
+  end_backup
   echo "Backup: $file"
   echo "It contains secrets and the sessions of websites. Keep a copy elsewhere, in a safe place."
 }
