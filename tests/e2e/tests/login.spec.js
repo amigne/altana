@@ -25,6 +25,6 @@ test.describe("without the session of the other tests", () => {
     await enterPassword(page);
     await page.getByRole("button", { name: "Methods" }).click();
     await page.getByRole("button", { name: /WebAuthn/ }).click();
-    await page.waitForURL("/browser/");
+    await page.waitForURL("/");
   });
 });

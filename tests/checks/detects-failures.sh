@@ -169,11 +169,8 @@ if ! output=$(check_image "$prefix-vulnerable" "$(exceptions "$soon" test "$wait
 fi
 
 d=$(directory npm)
-cp tests/e2e/eslint.config.js "$d/"
-ln -s "$root/tests/e2e/node_modules" "$d/node_modules"
-echo '{"name": "a", "version": "1.0.0", "type": "module"}' >"$d/package.json"
 echo 'undefinedFunction();' >"$d/a.js"
-detects "a JavaScript lint error" no-undef check_npm_lint "$d"
+detects "a JavaScript lint error" no-undef check_javascript "$d"
 d=$(directory npm-dependency)
 echo '{"name": "a", "version": "1.0.0", "dependencies": {"minimist": "0.0.8"}}' >"$d/package.json"
 (cd "$d" && npm install --package-lock-only --no-fund --no-audit >/dev/null)

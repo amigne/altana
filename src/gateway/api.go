@@ -25,8 +25,10 @@ type fileView struct {
 
 type listView struct {
 	// Now is the time of the server: the clock of the user's computer may differ.
-	Now   time.Time  `json:"now"`
-	Files []fileView `json:"files"`
+	Now                 time.Time  `json:"now"`
+	DeleteAfterTransfer bool       `json:"deleteAfterTransfer"`
+	GraceSeconds        float64    `json:"graceSeconds"`
+	Files               []fileView `json:"files"`
 }
 
 func (f *files) serveList(w http.ResponseWriter, r *http.Request) {
@@ -49,7 +51,10 @@ func (f *files) view(ctx context.Context) (listView, error) {
 	if err != nil {
 		return listView{}, err
 	}
-	view := listView{Now: f.now().UTC(), Files: make([]fileView, 0, len(records))}
+	view := listView{
+		Now: f.now().UTC(), DeleteAfterTransfer: f.deleteAfterTransfer, GraceSeconds: f.grace.Seconds(),
+		Files: make([]fileView, 0, len(records)),
+	}
 	for _, r := range records {
 		file := fileView{ID: r.id, Area: r.area, Name: r.path, Size: r.size, State: r.state, Transferring: f.active[r.id] > 0}
 		if r.state != incomplete {

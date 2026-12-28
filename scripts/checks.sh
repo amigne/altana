@@ -137,8 +137,9 @@ prepare_npm() {
   (cd "$1" && npm ci --no-fund --no-audit)
 }
 
-check_npm_lint() {
-  (cd "$1" && npx eslint --max-warnings 0 .)
+# check_javascript <directory>: with the linter and the rules of the end-to-end tests.
+check_javascript() {
+  (cd "$1" && "$root/tests/e2e/node_modules/.bin/eslint" --config "$root/tests/e2e/eslint.config.js" --max-warnings 0 .)
 }
 
 check_npm_vulnerabilities() {

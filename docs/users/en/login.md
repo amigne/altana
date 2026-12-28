@@ -27,7 +27,7 @@ You can change your password on the same page, at the address `/auth/settings`.
 ## Sessions
 
 - A session ends 12 hours after the login in any case, and after 1 hour without use. An open remote browser counts as use.
-- To log out, open the address `/auth/logout`. All windows of the remote browser that use this session close within a minute, also those in other tabs. The same happens at the end of the 12 hours.
+- To log out, click **Log out** in the [list of files](files.md), or open the address `/auth/logout`. All windows of the remote browser that use this session close within a minute, also those in other tabs. The same happens at the end of the 12 hours.
 - After 3 failures within 2 minutes, the user and the address are banned for 5 minutes. The right password is refused too during that time.
 - A restart of Altana ends all sessions.
 

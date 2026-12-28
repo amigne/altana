@@ -77,7 +77,8 @@ func newHandler(settings config, files *files) http.Handler {
 	protected.HandleFunc("GET /api/files", files.serveList)
 	protected.HandleFunc("GET /api/files/{id}/content", files.serveContent)
 	protected.HandleFunc("DELETE /api/files/{id}", files.serveDeletion)
-	protected.Handle("GET /{$}", http.RedirectHandler(browserPath, http.StatusFound))
+	protected.HandleFunc("GET /{$}", serveWeb)
+	protected.HandleFunc("GET /assets/{name}", serveWeb)
 
 	mux := http.NewServeMux()
 	// Traefik protects this path like the others. It is open to the health check of the container only.
