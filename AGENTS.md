@@ -22,6 +22,7 @@ Code, comments, commit messages, issues, pull requests and specifications are in
 | `docs/users/` | User and administrator documentation, in French and English |
 | `specs/` | Requirements and architecture decision records (ADRs) |
 | `scripts/` | Development scripts |
+| `tests/` | Tests that involve several components or third-party images |
 
 ## Branches and versions
 
