@@ -29,7 +29,7 @@ wait_for "the route" is_routed "$E2E_HOST"
 export E2E_CHANNELS=${E2E_CHANNELS:-}
 if [ -n "${CI:-}" ]; then
   npx playwright install --with-deps chromium
-  sudo apt-get install --yes --no-install-recommends pulseaudio xvfb >/dev/null
+  sudo apt-get install --yes --no-install-recommends openbox pulseaudio xvfb >/dev/null
   E2E_CHANNELS="chrome msedge"
 fi
 # The official Firefox is tested: Playwright only has its own version.
@@ -46,7 +46,10 @@ host_pids+=($!)
 
 # The host is on this machine, even if the environment names a proxy.
 export NO_PROXY="${NO_PROXY:+$NO_PROXY,}$E2E_HOST" no_proxy="${no_proxy:+$no_proxy,}$E2E_HOST"
-if ! xvfb-run --auto-servernum --server-args="-screen 0 1920x1200x24" npx playwright test "$@"; then
+# Like on a real desktop, a window manager answers when Firefox asks for the full screen: Firefox waits for it.
+# shellcheck disable=SC2016 # The variable belongs to the inner shell.
+if ! xvfb-run --auto-servernum --server-args="-screen 0 1920x1200x24" \
+  bash -c 'openbox & npx playwright test "$@"; code=$?; kill %1; exit $code' bash "$@"; then
   compose "$instance" logs --no-color
   exit 1
 fi
