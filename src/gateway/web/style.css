@@ -85,11 +85,16 @@ section > p {
   border-radius: 0.5rem;
 }
 
+#notices li,
 #problem {
   margin: 0;
   padding: 0.75rem 1rem;
   border-radius: 0.5rem;
   background: var(--warning);
+}
+
+#notices li {
+  margin-bottom: 0.6rem;
 }
 
 .button,

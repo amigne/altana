@@ -29,7 +29,7 @@ Tous les paramètres se trouvent dans le fichier `src/.env`. Pour le créer, cop
 
 ## Fichiers
 
-Les fichiers ne restent que peu de temps sur le serveur. Tous ces paramètres sont des nombres de secondes.
+Les fichiers ne restent que peu de temps sur le serveur. Les durées sont des nombres de secondes. Les tailles sont des nombres suivis de `m` ou `g`, par exemple `500m` ou `5g`.
 
 | Paramètre | Défaut | Signification |
 | --- | --- | --- |
@@ -40,8 +40,15 @@ Les fichiers ne restent que peu de temps sur le serveur. Tous ces paramètres so
 | `DOWNLOAD_TRANSFER_GRACE_SECONDS` | `600` (10 minutes) | Temps entre un transfert complet vers votre ordinateur et la suppression. Vous pouvez transférer de nouveau le fichier pendant ce temps, qui recommence alors. |
 | `DOWNLOAD_STALL_TIMEOUT_SECONDS` | `60` | Un transfert s'arrête si votre ordinateur n'accepte rien pendant ce temps. Le fichier est conservé, et vous pouvez reprendre. |
 | `DOWNLOAD_CLEANUP_INTERVAL_SECONDS` | `60` | Temps entre deux contrôles, 60 au plus |
+| `DOWNLOAD_MAX_FILE_SIZE` | `5g` | Taille maximale d'un téléchargement |
+| `DOWNLOAD_MAX_TOTAL_SIZE` | `20g` | Taille maximale de tous les téléchargements ensemble |
+| `UPLOAD_MAX_FILE_SIZE` | `5g` | Taille maximale d'un fichier envoyé au navigateur distant |
+| `UPLOAD_MAX_TOTAL_SIZE` | `10g` | Taille maximale de tous les fichiers envoyés ensemble |
+| `STORAGE_MIN_FREE_SPACE` | `5g` | Espace qui doit rester libre sur le disque du serveur |
 
-Une modification des deux premiers paramètres ne s'applique qu'aux fichiers suivants.
+Une modification des deux premiers paramètres et des tailles ne s'applique qu'aux fichiers suivants.
+
+Un téléchargement ou un envoi qui atteint une limite est arrêté et supprimé, et la [liste des fichiers](files.md) en donne la raison. Altana contrôle les tailles chaque seconde : un téléchargement rapide peut donc dépasser une limite un instant. Gardez une réserve d'au moins quelques secondes de votre connexion : 1 Go pour une connexion à 1 Gbit/s, par exemple. Si l'espace libre est inférieur à la réserve, quelle qu'en soit la raison, tout nouveau téléchargement est refusé.
 
 Un serveur web ne peut pas savoir si votre navigateur a enregistré un fichier. Il sait seulement qu'il en a envoyé tous les octets. Vérifiez le fichier sur votre ordinateur avant la fin des 10 minutes.
 

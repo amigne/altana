@@ -23,6 +23,10 @@ The [settings](settings.md#files) change these times.
 
 Click **Delete**, then confirm. The file is removed from the server immediately, and cannot be recovered. Copies on your computer are not affected.
 
+## A file was refused
+
+A message at the top of the page says which limit was reached: the size of one file, the size of all files, or the free space of the server. The file was removed. Chromium does not notice this immediately, and reports a failure only at the end of the download: cancel it there. Delete files to make room, or ask the administrator to change the [limits](settings.md#files). The message disappears after one hour, or when you close it.
+
 ## Session
 
 The list counts as use of the session while its tab is visible.

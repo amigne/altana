@@ -29,6 +29,7 @@ type listView struct {
 	DeleteAfterTransfer bool       `json:"deleteAfterTransfer"`
 	GraceSeconds        float64    `json:"graceSeconds"`
 	Files               []fileView `json:"files"`
+	Notices             []notice   `json:"notices"`
 }
 
 func (f *files) serveList(w http.ResponseWriter, r *http.Request) {
@@ -53,7 +54,7 @@ func (f *files) view(ctx context.Context) (listView, error) {
 	}
 	view := listView{
 		Now: f.now().UTC(), DeleteAfterTransfer: f.deleteAfterTransfer, GraceSeconds: f.grace.Seconds(),
-		Files: make([]fileView, 0, len(records)),
+		Files: make([]fileView, 0, len(records)), Notices: append([]notice{}, f.currentNotices()...),
 	}
 	for _, r := range records {
 		file := fileView{ID: r.id, Area: r.area, Name: r.path, Size: r.size, State: r.state, Transferring: f.active[r.id] > 0}

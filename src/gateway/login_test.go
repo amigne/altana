@@ -27,6 +27,7 @@ func testConfig(t *testing.T) config {
 		database: filepath.Join(t.TempDir(), "altana.db"), downloadDirectory: t.TempDir(), uploadDirectory: t.TempDir(),
 		downloadRetention: testRetention, uploadRetention: testRetention, incompleteRetention: testIncompleteRetention,
 		cleanupInterval: time.Minute, transferGrace: testGrace, deleteAfterTransfer: true, stallTimeout: 300 * time.Millisecond,
+		downloadMaxFile: 1 << 30, downloadMaxTotal: 2 << 30, uploadMaxFile: 1 << 30, uploadMaxTotal: 2 << 30, minFreeSpace: 1,
 	}
 }
 
@@ -108,7 +109,12 @@ func (s *stack) request(t *testing.T, method, path string, headers map[string]st
 // send returns the status and the body of the answer.
 func (s *stack) send(t *testing.T, method, path string, headers map[string]string) (int, string) {
 	t.Helper()
-	response, err := http.DefaultTransport.RoundTrip(s.request(t, method, path, headers))
+	return s.answer(t, s.request(t, method, path, headers))
+}
+
+func (s *stack) answer(t *testing.T, request *http.Request) (int, string) {
+	t.Helper()
+	response, err := http.DefaultTransport.RoundTrip(request)
 	if err != nil {
 		t.Fatal(err)
 	}

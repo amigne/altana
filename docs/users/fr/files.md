@@ -23,6 +23,10 @@ Les [paramètres](settings.md#fichiers) modifient ces durées.
 
 Cliquez sur **Supprimer**, puis confirmez. Le fichier est immédiatement retiré du serveur, et ne peut pas être récupéré. Les copies sur votre ordinateur ne sont pas touchées.
 
+## Un fichier a été refusé
+
+Un message en haut de la page indique la limite atteinte : la taille d'un fichier, celle de tous les fichiers, ou l'espace libre du serveur. Le fichier a été supprimé. Chromium ne le remarque pas tout de suite, et n'annonce un échec qu'à la fin du téléchargement : annulez-le dans Chromium. Supprimez des fichiers pour faire de la place, ou demandez à l'administrateur de changer les [limites](settings.md#fichiers). Le message disparaît après une heure, ou quand vous le fermez.
+
 ## Session
 
 La liste compte comme une utilisation de la session tant que son onglet est visible.
