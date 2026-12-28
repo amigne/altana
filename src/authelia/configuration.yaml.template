@@ -15,6 +15,9 @@ ntp:
   disable_startup_check: true
 
 authentication_backend:
+  # The administrator gives a new password with "./altana user".
+  password_reset:
+    disable: true
   file:
     path: /data/users.yaml
     watch: true
@@ -24,6 +27,11 @@ access_control:
   rules:
     - domain: '{{ env "ALTANA_HOST" }}'
       policy: two_factor
+
+identity_validation:
+  elevated_session:
+    # A user who has a second factor needs it, besides the code, to change the account.
+    require_second_factor: true
 
 totp:
   issuer: '{{ env "ALTANA_HOST" }}'

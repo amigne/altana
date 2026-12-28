@@ -63,7 +63,7 @@ done
 expect "a refusal changes nothing" "" "$(objects)$(ls -d secrets 2>/dev/null)"
 succeeds "Altana is installed" install
 wait_for "the route" is_routed "$host"
-expect "the secrets are protected" "700 4" "$(stat --format %a secrets) $(find secrets -type f | wc -l)"
+expect "the secrets are protected" "700 3" "$(stat --format %a secrets) $(find secrets -type f | wc -l)"
 cp -R . "$work/copy"
 expect "another directory cannot take the name of the instance" 1 \
   "$(cd "$work/copy" && ./altana install 2>&1 | grep -c 'Another instance is named')"

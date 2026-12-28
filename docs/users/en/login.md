@@ -16,12 +16,12 @@ The command shows a random password, once. Run it again to give the user a new p
 
 1. Open the address of Altana, and enter the name and the password.
 2. Click **Register device**. To make sure that it is you, Altana asks for a code. By default this code is not sent by e-mail: `./altana messages` shows it on the server.
-3. Add a second factor. You can add both, which is wise if you lose one.
+3. Add a second factor. Add the other one later too, which is wise if you lose one.
    - **One-Time Password**: scan the picture with an authenticator application on your phone, then enter its code.
    - **WebAuthn Credentials**: use a security key, or a passkey of your computer or phone.
 4. Open the address of Altana again, and log in with the second factor.
 
-You can change your password on the same page, at the address `/auth/settings`.
+You can change your password and your second factors on the same page, at the address `/auth/settings`. You must have logged in with both factors, and Altana asks for a code as above. If you forget the password, only the administrator can give you a new one.
 
 ## Sessions
 

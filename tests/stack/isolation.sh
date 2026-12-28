@@ -32,7 +32,7 @@ expect "every container has limits" "" \
 expect "each container has only the volumes it needs" "authelia:/data downloads:/downloads downloads:/downloads gateway:/data \
 profile:/config uploads:/uploads uploads:/uploads" \
   "$(inspect "{{range .Mounts}}{{.Name}}:{{.Destination}} {{end}}" | tr ' ' '\n' | sed -n "s/^${a}_//p" | sort | xargs)"
-expect "only the secrets of the host are mounted" "$(printf "$work/$a/secrets/%s " reset_password session smtp_password storage | xargs)" \
+expect "only the secrets of the host are mounted" "$(printf "$work/$a/secrets/%s " session smtp_password storage | xargs)" \
   "$(inspect '{{range .Mounts}}{{if eq .Type "bind"}}{{.Source}} {{end}}{{end}}' | xargs -n 1 | sort | xargs)"
 expect "every image is pinned" "" "$(grep --no-filename '^FROM .*:' "$root"/src/*/Dockerfile | grep -v '@sha256:')"
 
