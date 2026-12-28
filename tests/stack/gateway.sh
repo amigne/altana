@@ -12,6 +12,19 @@ prepare_logins "$a" "a-$$.example.test"
 websocket() { python3 "$root/tests/stack/websocket.py" "$traefik_address" "$login_host" "$(session_cookie)" "$1"; }
 between() { if [ "$1" -ge "$2" ] && [ "$1" -le "$3" ]; then echo yes; else echo "$1 seconds"; fi; }
 
+# Other applications on the network of Traefik may have services with the same names.
+docker run --detach --name "$prefix-other" --network "$public" --network-alias chromium --network-alias authelia \
+  --volume "$root/tests/third-party/web.py:/web.py:ro" --entrypoint python3 "$CHROMIUM_IMAGE" /web.py 3000 >/dev/null
+# peers: the networks through which the gateway is connected to its backends.
+peers() {
+  docker run --rm --network "container:$a-gateway-1" --entrypoint cat "$CHROMIUM_IMAGE" /proc/net/tcp |
+    awk '$4 == "01" && $3 ~ /:(2383|0BB8)$/ { print $3 }' | sort -u |
+    while IFS=: read -r address port; do
+      printf '%d.%d.%d.%d %d\n' "0x${address:6:2}" "0x${address:4:2}" "0x${address:2:2}" "0x${address:0:2}" "0x$port"
+    done | sort -k 2 -n | xargs
+}
+backend() { docker inspect "$a-$1-1" --format "{{(index .NetworkSettings.Networks \"${a}_$2\").IPAddress}}"; }
+
 # A session in use ends after its absolute lifetime only, which is longer than its inactivity timeout.
 visitor=1
 first_factor "$password" >/dev/null
@@ -22,6 +35,8 @@ lifetime=$!
 visitor=2
 expect "the user logs in" "200 200" "$(first_factor "$password") $(second_factor 1)"
 expect "the remote browser answers" 200 "$(visit /browser/)"
+expect "the page comes from Selkies" yes "$(grep -qi selkies <<<"$(request "$login_host" /browser/ --cookie "$(cookies)")" && echo yes)"
+expect "the gateway uses its own networks" "$(backend chromium browser) 3000 $(backend authelia login) 9091" "$(peers)"
 expect "no other host name is served" 421 "$(docker run --rm --network "$public" --entrypoint curl "$CHROMIUM_IMAGE" \
   --silent --output /dev/null --write-out '%{http_code}' "http://$a-gateway-1:8080/")"
 

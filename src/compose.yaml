@@ -27,8 +27,8 @@ services:
     environment:
       TZ: ${TZ:-Europe/Zurich}
       ALTANA_HOST: ${ALTANA_HOST:?}
-      LOGIN_URL: http://authelia.${ALTANA_INSTANCE}.internal:9091
-      BROWSER_URL: http://chromium:3000
+      LOGIN_URL: http://login.${ALTANA_INSTANCE}.internal:9091
+      BROWSER_URL: http://browser.${ALTANA_INSTANCE}.internal:3000
       DOWNLOAD_RETENTION_SECONDS: ${DOWNLOAD_RETENTION_SECONDS:-18000}
       DOWNLOAD_INCOMPLETE_RETENTION_SECONDS: ${DOWNLOAD_INCOMPLETE_RETENTION_SECONDS:-3600}
       DOWNLOAD_CLEANUP_INTERVAL_SECONDS: ${DOWNLOAD_CLEANUP_INTERVAL_SECONDS:-60}
@@ -85,12 +85,13 @@ services:
     volumes:
       - authelia:/data
     networks:
-      # Traefik and gateway use this name. The name of the service would not do: another application on the network of
-      # Traefik may have the same.
+      # Traefik uses this name. The name of the service would not do: another application on the network of Traefik may
+      # have the same.
       public:
         aliases: ["authelia.${ALTANA_INSTANCE}.internal"]
+      # The gateway uses this one, which exists in this network only.
       login:
-        aliases: ["authelia.${ALTANA_INSTANCE}.internal"]
+        aliases: ["login.${ALTANA_INSTANCE}.internal"]
     cpus: ${AUTHELIA_CPUS:-1}
     mem_limit: ${AUTHELIA_MEMORY:-512m}
     pids_limit: 256
@@ -132,7 +133,11 @@ services:
     tmpfs:
       - /tmp
       - /run/altana:uid=1000,gid=1000,mode=700
-    networks: [browser, outbound]
+    networks:
+      # The gateway uses this name, which exists in this network only.
+      browser:
+        aliases: ["browser.${ALTANA_INSTANCE}.internal"]
+      outbound: {}
     depends_on:
       egress:
         condition: service_healthy
