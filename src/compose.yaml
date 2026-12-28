@@ -103,6 +103,19 @@ services:
       - traefik.http.routers.${ALTANA_INSTANCE}-authelia.tls.certresolver=${TRAEFIK_CERT_RESOLVER:-letsencrypt}
       - traefik.http.routers.${ALTANA_INSTANCE}-authelia.service=${ALTANA_INSTANCE}-authelia
       - traefik.http.services.${ALTANA_INSTANCE}-authelia.loadbalancer.server.port=9091
+      # The rate of the second factor, for all addresses together.
+      - "traefik.http.routers.${ALTANA_INSTANCE}-codes.rule=Host(`${ALTANA_HOST:?}`) && Method(`POST`) && \
+        PathPrefix(`/auth/api/secondfactor/`)"
+      - traefik.http.routers.${ALTANA_INSTANCE}-codes.entrypoints=${TRAEFIK_ENTRYPOINT:-websecure}
+      - traefik.http.routers.${ALTANA_INSTANCE}-codes.tls.certresolver=${TRAEFIK_CERT_RESOLVER:-letsencrypt}
+      - traefik.http.routers.${ALTANA_INSTANCE}-codes.service=${ALTANA_INSTANCE}-authelia
+      - traefik.http.routers.${ALTANA_INSTANCE}-codes.middlewares=${ALTANA_INSTANCE}-everybody,${ALTANA_INSTANCE}-codes
+      # Traefik sets this header itself, so that all requests count together.
+      - traefik.http.middlewares.${ALTANA_INSTANCE}-everybody.headers.customrequestheaders.X-Altana-Codes=all
+      - traefik.http.middlewares.${ALTANA_INSTANCE}-codes.ratelimit.sourcecriterion.requestheadername=X-Altana-Codes
+      - traefik.http.middlewares.${ALTANA_INSTANCE}-codes.ratelimit.average=5
+      - traefik.http.middlewares.${ALTANA_INSTANCE}-codes.ratelimit.period=1m
+      - traefik.http.middlewares.${ALTANA_INSTANCE}-codes.ratelimit.burst=10
 
   chromium:
     <<: *common
