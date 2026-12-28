@@ -2,9 +2,9 @@
 
 Altana is a self-hosted web application that gives you a Chromium browser running in a container on your own server. You reach it over HTTPS from any standard web browser, with nothing to install, and visit websites without exposing your own computer.
 
-**Status: in development.** There is no usable release yet.
+The [releases](https://github.com/amigne/altana/releases) are on the branch `master`. The [changelog](CHANGELOG.md) gives the known limitations of each one.
 
-## Planned for release 0.0.0
+## Features
 
 - Mandatory login with multi-factor authentication
 - Web browsing in a remote Chromium, isolated from the server's other applications and private networks
