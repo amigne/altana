@@ -1,0 +1,30 @@
+# Altana
+
+Altana is a self-hosted web application that gives you a Chromium browser running in a container on your own server. You reach it over HTTPS from any standard web browser, with nothing to install, and visit websites without exposing your own computer.
+
+**Status: in development.** There is no usable release yet.
+
+## Planned for release 0.0.0
+
+- Mandatory login with multi-factor authentication
+- Web browsing in a remote Chromium, isolated from the server's other applications and private networks
+- File transfer in both directions, with automatic deletion from the server
+- Clipboard copy and paste in both directions
+
+Altana is designed for a server running Debian 13, Docker Compose and an existing Traefik reverse proxy.
+
+## Documentation
+
+- [Requirements specification](specs/requirements.md)
+- [Development rules](AGENTS.md)
+- [Changelog](CHANGELOG.md)
+
+User documentation, in French and English, will be written in `docs/users/` along with the features.
+
+## Checks
+
+`scripts/check.sh` runs every check that CI runs. It needs Bash, Git, Node.js, Go, Python 3 and Docker.
+
+## Licence
+
+Altana is released under the [GNU General Public License v3.0](LICENSE).

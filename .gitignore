@@ -1,0 +1,30 @@
+# Secrets and local configuration
+.env
+.env.*
+!.env.example
+secrets/
+*.pem
+*.key
+
+# Runtime data
+data/
+backups/
+*.sqlite
+*.sqlite-*
+
+# Build and test output
+bin/
+dist/
+coverage*
+*.test
+*.out
+node_modules/
+test-results/
+playwright-report/
+
+# Tools and editors
+.venv/
+.idea/
+.vscode/
+.DS_Store
+*.swp

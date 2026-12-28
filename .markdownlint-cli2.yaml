@@ -1,0 +1,11 @@
+config:
+  # Paragraphs are written on one line.
+  MD013: false
+  # The changelog repeats headings such as "Added" in each version.
+  MD024:
+    siblings_only: true
+globs:
+  - "**/*.md"
+ignores:
+  - "**/node_modules/**"
+  - ".venv/**"
