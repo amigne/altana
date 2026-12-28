@@ -29,6 +29,14 @@ services:
       ALTANA_HOST: ${ALTANA_HOST:?}
       LOGIN_URL: http://authelia.${ALTANA_INSTANCE}.internal:9091
       BROWSER_URL: http://chromium:3000
+      DOWNLOAD_RETENTION_SECONDS: ${DOWNLOAD_RETENTION_SECONDS:-18000}
+      DOWNLOAD_INCOMPLETE_RETENTION_SECONDS: ${DOWNLOAD_INCOMPLETE_RETENTION_SECONDS:-3600}
+      DOWNLOAD_CLEANUP_INTERVAL_SECONDS: ${DOWNLOAD_CLEANUP_INTERVAL_SECONDS:-60}
+      UPLOAD_RETENTION_SECONDS: ${UPLOAD_RETENTION_SECONDS:-18000}
+    volumes:
+      - gateway:/data
+      - downloads:/downloads
+      - uploads:/uploads
     networks: [public, login, browser]
     cpus: ${GATEWAY_CPUS:-1}
     mem_limit: ${GATEWAY_MEMORY:-256m}
@@ -164,6 +172,7 @@ secrets:
 
 volumes:
   authelia: {}
+  gateway: {}
   profile: {}
   downloads: {}
   uploads: {}

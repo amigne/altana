@@ -29,8 +29,9 @@ expect "no image is writable" true "$(inspect '{{.HostConfig.ReadonlyRootfs}}')"
 expect "no container runs as root" "" "$(inspect '{{.Config.User}}' | grep -E '^(root|0?)(:.*)?$')"
 expect "every container has limits" "" \
   "$(inspect '{{.HostConfig.Memory}} {{.HostConfig.NanoCpus}} {{.HostConfig.PidsLimit}}' | grep -E '(^| )(0|<nil>|-1)( |$)')"
-expect "only the browser and Authelia have volumes" "/config /data /downloads /uploads" \
-  "$(inspect '{{range .Mounts}}{{.Type}}:{{.Destination}} {{end}}' | tr ' ' '\n' | sed -n 's/^volume://p' | sort | xargs)"
+expect "each container has only the volumes it needs" "authelia:/data downloads:/downloads downloads:/downloads gateway:/data \
+profile:/config uploads:/uploads uploads:/uploads" \
+  "$(inspect "{{range .Mounts}}{{.Name}}:{{.Destination}} {{end}}" | tr ' ' '\n' | sed -n "s/^${a}_//p" | sort | xargs)"
 expect "only the secrets of the host are mounted" "$(printf "$work/$a/secrets/%s " reset_password session smtp_password storage | xargs)" \
   "$(inspect '{{range .Mounts}}{{if eq .Type "bind"}}{{.Source}} {{end}}{{end}}' | xargs -n 1 | sort | xargs)"
 expect "every image is pinned" "" "$(grep --no-filename '^FROM .*:' "$root"/src/*/Dockerfile | grep -v '@sha256:')"

@@ -70,6 +70,14 @@ func (l *login) user(ctx context.Context, cookie string) (string, error) {
 	}
 }
 
+type userKey struct{}
+
+// userOf returns the name of the user who sent a request that passed protect.
+func userOf(r *http.Request) string {
+	name, _ := r.Context().Value(userKey{}).(string)
+	return name
+}
+
 // protect lets only the requests of a logged-in user through, from pages of this host.
 func (l *login) protect(next http.Handler) http.Handler {
 	// Other applications under the same domain are "same-site": the SameSite attribute of the cookie does not stop them.
@@ -90,7 +98,7 @@ func (l *login) protect(next http.Handler) http.Handler {
 			http.Error(w, "The login service does not answer", http.StatusServiceUnavailable)
 			return
 		}
-		ctx := r.Context()
+		ctx := context.WithValue(r.Context(), userKey{}, name)
 		if isWebSocket(r) {
 			// Browsers do not apply the same-origin policy to WebSockets, but they say which page opens them.
 			if r.Header.Get("Origin") != "https://"+l.host {

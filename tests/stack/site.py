@@ -7,6 +7,7 @@ import pathlib
 import ssl
 import struct
 import threading
+import time
 import urllib.parse
 
 
@@ -18,7 +19,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
         query = dict(urllib.parse.parse_qsl(url.query))
         name = pathlib.PurePosixPath(url.path).name
         if url.path.startswith("/download/"):
-            self.download(name, int(query.get("size", 1000)))
+            self.download(name, int(query.get("size", 1000)), "stall" in query)
         elif url.path == "/echo":
             self.echo()
         elif url.path == "/cookies":
@@ -38,16 +39,20 @@ class Handler(http.server.BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(body)
 
-    def download(self, name, size):
+    def download(self, name, size, stall):
+        """Sends a file, or only its first half and then nothing."""
         self.send_response(200)
         self.send_header("Content-Type", "application/octet-stream")
         self.send_header("Content-Disposition", f'attachment; filename="{name}"')
         self.send_header("Content-Length", str(size))
         self.end_headers()
         block = b"0123456789abcdef" * 4096
-        while size > 0:
-            self.wfile.write(block[:size])
+        end = size // 2 if stall else 0
+        while size > end:
+            self.wfile.write(block[: size - end])
             size -= len(block)
+        if stall:
+            time.sleep(300)
 
     def echo(self):
         """Accepts a WebSocket, and sends the first short text message back."""

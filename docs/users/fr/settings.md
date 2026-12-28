@@ -27,6 +27,19 @@ Tous les paramètres se trouvent dans le fichier `src/.env`. Pour le créer, cop
 | `SMTP_USERNAME` | aucun | Nom d'utilisateur sur le serveur de messagerie. Le mot de passe va dans le fichier `secrets/smtp_password`. |
 | `SMTP_SENDER` | aucun | Expéditeur, par exemple `Altana <altana@example.com>` |
 
+## Fichiers
+
+Les fichiers ne restent que peu de temps sur le serveur. Tous ces paramètres sont des nombres de secondes.
+
+| Paramètre | Défaut | Signification |
+| --- | --- | --- |
+| `DOWNLOAD_RETENTION_SECONDS` | `18000` (5 heures) | Un fichier téléchargé est supprimé après cette durée, comptée depuis la fin de son téléchargement |
+| `UPLOAD_RETENTION_SECONDS` | `18000` (5 heures) | Un fichier envoyé au navigateur distant est supprimé après cette durée, comptée depuis son arrivée |
+| `DOWNLOAD_INCOMPLETE_RETENTION_SECONDS` | `3600` (1 heure) | Un fichier incomplet est supprimé après cette durée sans activité. Cela comprend les téléchargements en pause, et ceux que Chromium retient jusqu'à votre confirmation. |
+| `DOWNLOAD_CLEANUP_INTERVAL_SECONDS` | `60` | Temps entre deux contrôles, 60 au plus |
+
+Une modification des deux premiers paramètres ne s'applique qu'aux fichiers suivants.
+
 ## Sites accessibles
 
 | Paramètre | Défaut | Signification |

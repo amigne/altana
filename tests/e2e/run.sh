@@ -13,7 +13,10 @@ export E2E_ADDRESS=$traefik_address
 E2E_KEY_HASH=$(openssl x509 -in "$work/traefik/tls.crt" -pubkey -noout | openssl pkey -pubin -outform der |
   openssl dgst -sha256 -binary | openssl base64)
 export E2E_KEY_HASH
-start_instance "$instance" "$E2E_HOST"
+# Files are kept for seconds instead of hours.
+export E2E_RETENTION=25
+start_instance "$instance" "$E2E_HOST" "DOWNLOAD_RETENTION_SECONDS=$E2E_RETENTION" \
+  "UPLOAD_RETENTION_SECONDS=$E2E_RETENTION" DOWNLOAD_INCOMPLETE_RETENTION_SECONDS=15 DOWNLOAD_CLEANUP_INTERVAL_SECONDS=1
 start_site "$instance"
 E2E_PASSWORD=$(password_of "$instance")
 export E2E_PASSWORD
