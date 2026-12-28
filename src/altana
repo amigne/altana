@@ -29,7 +29,7 @@ init() {
   # The directory protects the files on this server. The files themselves must be readable by the containers.
   mkdir -p "$directory"
   chmod 700 "$directory"
-  for name in session storage reset_password; do
+  for name in session storage; do
     if [ ! -s "$directory/$name" ]; then
       (umask 077 && openssl rand -hex 32 >"$directory/$name.new")
       mv "$directory/$name.new" "$directory/$name"

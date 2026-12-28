@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { addSecondFactor, enterPassword } from "../helpers/login.js";
+import { addSecondFactor, enterPassword, login } from "../helpers/login.js";
 
 test.describe("without the session of the other tests", () => {
   test.use({ storageState: { cookies: [], origins: [] } });
@@ -13,7 +13,8 @@ test.describe("without the session of the other tests", () => {
         automaticPresenceSimulation: true,
       },
     });
-    await enterPassword(page);
+    // A user who has a second factor needs it to add another one.
+    await login(page);
     await addSecondFactor(page, 1);
     const dialog = page.getByRole("dialog", { name: "Register WebAuthn Credential" });
     await dialog.getByRole("textbox").fill("Test key");

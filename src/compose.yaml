@@ -80,8 +80,7 @@ services:
       SMTP_SENDER: ${SMTP_SENDER:-}
       AUTHELIA_SESSION_SECRET_FILE: /run/secrets/session
       AUTHELIA_STORAGE_ENCRYPTION_KEY_FILE: /run/secrets/storage
-      AUTHELIA_IDENTITY_VALIDATION_RESET_PASSWORD_JWT_SECRET_FILE: /run/secrets/reset_password
-    secrets: [session, storage, reset_password, smtp_password]
+    secrets: [session, storage, smtp_password]
     volumes:
       - authelia:/data
     networks:
@@ -183,8 +182,6 @@ secrets:
     file: secrets/session
   storage:
     file: secrets/storage
-  reset_password:
-    file: secrets/reset_password
   smtp_password:
     file: secrets/smtp_password
 

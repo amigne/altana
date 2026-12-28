@@ -55,6 +55,7 @@ expect "it ends without activity" refused "$(is_refused "$(answer /healthz)")"
 visitor=3
 first_factor "$password" >/dev/null
 second_factor 1 >/dev/null
+used=$(($(date +%s) / 30 + 1))
 SECONDS=0
 while [ "$(visit /healthz)" = 204 ] && [ "$SECONDS" -lt 30 ]; do sleep 1; done
 expect "a session in use ends after its absolute lifetime" yes \
@@ -69,6 +70,28 @@ visitor=5
 allowed_again() { [ "$(first_factor "$password")" = 200 ]; }
 expect "it is accepted after the ban" yes "$(wait_for "the end of the ban" allowed_again && echo yes)"
 
+# Changes of the account
+api() { request "$login_host" "/auth/api/$1" --cookie "$(cookies)" --cookie-jar "$(cookies)" --header 'Content-Type: application/json' "${@:2}"; }
+visitor=6
+# The login page also asks who the user is. Authelia then knows that there is a second factor.
+first_factor "$password" >/dev/null
+post /auth/api/user/info '{}' >/dev/null
+api user/session/elevation --request POST --data '{}' >/dev/null
+code=$("$work/$a/altana" messages 2>/dev/null | grep -oE '^ *[A-Z0-9]{8} *$' | tail -n 1 | xargs)
+expect "the code of the message is accepted" '{"status":"OK"}' "$(api user/session/elevation --request PUT --data "{\"otc\":\"$code\"}")"
+expect "a change of the account needs the second factor too" '{"status":"KO","data":{"elevation":false,"first_factor":false,"second_factor":true}}' \
+  "$(api secondfactor/totp/register --request PUT --data '{"algorithm":"SHA1","length":6,"period":30}')"
+# A code works once: this one is later than the last one.
+while [ "$(($(date +%s) / 30))" -lt "$used" ]; do sleep 1; done
+expect "the second factor is accepted" 200 "$(second_factor 1)"
+changed="Changed-$password"
+api change-password --request POST \
+  --data "{\"username\":\"tester\",\"old_password\":\"$password\",\"new_password\":\"$changed\"}" >/dev/null
+password=$changed visitor=7
+expect "with both factors, the user can change the password" 200 "$(first_factor "$password")"
+expect "only the administrator gives a new password" 404 \
+  "$(visit /auth/api/reset-password/identity/start --header 'Content-Type: application/json' --data '{"username":"tester"}')"
+
 smtp=$(compose "$a" run --rm --no-deps --no-TTY --env SMTP_ADDRESS=submission://mail.example.test:587 \
   --env SMTP_USERNAME=altana --env 'SMTP_SENDER=Altana <altana@example.test>' authelia authelia config validate 2>/dev/null)
 expect "messages can be sent by e-mail" "Configuration parsed and loaded successfully without errors." "$(xargs <<<"$smtp")"
@@ -81,7 +104,7 @@ expect "existing secrets are kept" "$before" "$(sha256sum "$work/$a"/secrets/*)"
 expect "the password is stored as a hash only" "1 0" \
   "$(compose "$a" exec --no-TTY authelia sh -c 'cat /data/users.yaml' >"$work/users"; grep -c 'argon2id' "$work/users") $(grep -cF "$password" "$work/users")"
 expect "no secret is in the settings of the containers" 0 \
-  "$(docker inspect "$a-authelia-1" "$a-gateway-1" | grep -cFf <(cat "$work/$a"/secrets/[a-r]* "$work/$a/secrets/session" "$work/$a/secrets/storage"))"
+  "$(docker inspect "$a-authelia-1" "$a-gateway-1" | grep -cFf <(cat "$work/$a/secrets/session" "$work/$a/secrets/storage"))"
 
 "$work/$a/altana" user tester new@example.test >"$work/$a/user" 2>/dev/null
 new_password_works() { [ "$(visitor=$RANDOM first_factor "$(password_of "$a")")" = 200 ]; }
