@@ -79,13 +79,21 @@ for host in "$public.99" "[::ffff:$public.99]" "ip-$(printf '%02x' ${public//./ 
   expect "a tunnel to the server's address is refused as $host" refused "$(visit --proxytunnel "http://$host/")"
 done
 
-# settings <server addresses> <allowed ports>: whether the proxy starts.
+# settings <server addresses> <allowed ports>: whether the proxy starts, however long this takes.
 settings() {
-  local code=0
-  timeout 5 docker run --rm --network none "${egress_options[@]}" --env "SERVER_ADDRESSES=$1" \
-    --env "EGRESS_ALLOWED_PORTS=$2" altana-egress:check >/dev/null 2>&1 || code=$?
-  # It is still running when the time is over.
-  if [ "$code" -eq 124 ]; then echo started; else echo refused; fi
+  local container
+  container=$(docker run --detach --name "$prefix-settings" --network none "${egress_options[@]}" \
+    --env "SERVER_ADDRESSES=$1" --env "EGRESS_ALLOWED_PORTS=$2" altana-egress:check)
+  until [ "$(docker inspect "$container" --format '{{.State.Status}}')" = exited ]; do
+    if grep --quiet 'Accepting HTTP Socket connections' <<<"$(docker logs "$container" 2>&1)"; then
+      echo started
+      docker rm --force "$container" >/dev/null
+      return
+    fi
+    sleep 0.1
+  done
+  echo refused
+  docker rm "$container" >/dev/null
 }
 expect "valid settings are accepted" started "$(settings "11.0.0.1 11.0.0.0/30 2a00:1::1" "80 443 65535")"
 while IFS='|' read -r addresses ports; do
