@@ -8,24 +8,8 @@ start_traefik
 start_instance "$a" "$host" SESSION_EXPIRATION=12s SESSION_INACTIVITY=6s LOGIN_MAX_RETRIES=3 LOGIN_FIND_TIME=8s \
   LOGIN_BAN_TIME=8s
 wait_for "the route" is_routed "$host"
-password=$(password_of "$a")
+prepare_logins "$a" "$host"
 
-# Each visitor has its own cookies.
-visitor=
-visit() { status "$host" "$1" --cookie "$work/cookies$visitor" --cookie-jar "$work/cookies$visitor" "${@:2}"; }
-answer() {
-  request "$host" "$1" --cookie "$work/cookies$visitor" --cookie-jar "$work/cookies$visitor" --output /dev/null \
-    --write-out '%{http_code} %{redirect_url}' "${@:2}"
-}
-# post <path> <JSON>
-post() { visit "$1" --header 'Content-Type: application/json' --data "$2"; }
-first_factor() { post /auth/api/firstfactor "{\"username\":\"tester\",\"password\":\"$1\",\"keepMeLoggedIn\":${2:-false}}"; }
-secret=$(compose "$a" exec --no-TTY authelia authelia storage user totp generate tester |
-  sed -n 's/.*secret=\([A-Z2-7]*\).*/\1/p' | head -n 1)
-# second_factor <offset>: a code works once, so each login uses another one.
-second_factor() {
-  post /auth/api/secondfactor/totp "{\"token\":\"$(python3 "$root/tests/stack/totp.py" "$secret" "$1")\"}"
-}
 websocket=(--http1.1 --header 'Connection: Upgrade' --header 'Upgrade: websocket' --header 'Sec-WebSocket-Version: 13'
   --header 'Sec-WebSocket-Key: AAAAAAAAAAAAAAAAAAAAAA==')
 paths=(/ /healthz /browser/ /api/files /download/1 /auth../healthz /authentication //healthz /AUTH/)

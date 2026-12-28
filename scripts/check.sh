@@ -52,8 +52,10 @@ check "End-to-end tests: lint" check_npm_lint tests/e2e
 check "End-to-end tests: vulnerabilities" check_npm_vulnerabilities tests/e2e
 check "End-to-end tests" tests/e2e/run.sh
 check "Failures are detected" tests/checks/detects-failures.sh
+check "Stack: gateway" tests/stack/gateway.sh
+# One after the other: Docker has about 30 networks to give, and an instance takes 4 of them.
 for test in isolation login; do
-  check "Stack: $test" "tests/stack/$test.sh"
+  check "Stack: $test" flock "$logs/lane" "tests/stack/$test.sh"
 done
 for test in authelia egress network sandbox upload; do
   check "Third-party behaviour: $test" "tests/third-party/$test.sh"

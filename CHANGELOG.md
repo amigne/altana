@@ -16,3 +16,4 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Outbound filter: configurable ports, and no access to reserved ranges or to the server's own addresses.
 - Login with a password and a second factor (TOTP or WebAuthn), temporary bans and limited sessions, with Authelia.
 - `altana` script: secrets, user and messages.
+- Gateway in front of the remote browser. It checks the session of every request itself, and closes the remote browser when the session ends.

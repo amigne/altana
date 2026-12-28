@@ -9,7 +9,7 @@ import (
 )
 
 func TestHealthcheck(t *testing.T) {
-	healthy := httptest.NewServer(newHandler())
+	healthy := httptest.NewServer(newHandler(testConfig(t)))
 	defer healthy.Close()
 	if code := healthcheck(healthy.URL + "/healthz"); code != 0 {
 		t.Errorf("healthy gateway: got %d", code)
@@ -25,8 +25,11 @@ func TestHealthcheck(t *testing.T) {
 
 func TestHealthzAcceptsOnlyGet(t *testing.T) {
 	recorder := httptest.NewRecorder()
-	newHandler().ServeHTTP(recorder, httptest.NewRequestWithContext(t.Context(), http.MethodPost, "/healthz", http.NoBody))
-	if recorder.Code != http.StatusMethodNotAllowed {
+	request := httptest.NewRequestWithContext(t.Context(), http.MethodPost, "/healthz", http.NoBody)
+	request.Host = testHost
+	newHandler(testConfig(t)).ServeHTTP(recorder, request)
+	// Other methods go to the protected part.
+	if recorder.Code != http.StatusUnauthorized {
 		t.Errorf("got %d", recorder.Code)
 	}
 }
@@ -34,7 +37,7 @@ func TestHealthzAcceptsOnlyGet(t *testing.T) {
 func TestRunStopsWithItsContext(t *testing.T) {
 	ctx, cancel := context.WithCancel(t.Context())
 	done := make(chan error, 1)
-	go func() { done <- run(ctx) }()
+	go func() { done <- run(ctx, testConfig(t)) }()
 	cancel()
 	select {
 	case err := <-done:

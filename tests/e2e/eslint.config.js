@@ -4,5 +4,5 @@ import globals from "globals";
 export default [
   { ignores: ["playwright-report/", "test-results/"] },
   js.configs.recommended,
-  { languageOptions: { globals: globals.node } },
+  { languageOptions: { globals: { ...globals.node, ...globals.browser } } },
 ];
