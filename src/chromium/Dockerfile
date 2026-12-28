@@ -34,7 +34,7 @@ USER 1000:1000
 # The base is empty and defines no PATH.
 ENV PATH=/usr/local/bin:/usr/bin:/usr/sbin
 # Chromium takes its language from LANGUAGE, but only if LANG is set.
-ENV LANG=C.UTF-8 LANGUAGE=fr
+ENV LANG=en_US.UTF-8 LANGUAGE=fr
 ENV HOME=/config XDG_RUNTIME_DIR=/run/altana PIXELFLUX_WAYLAND=true SELKIES_QUARANTINE_XDG=off
 
 # Chromium is the only application of the desktop: the window manager has no menu and no shortcut that starts another.

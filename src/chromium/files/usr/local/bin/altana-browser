@@ -10,6 +10,9 @@ profile=/config/profile
 session() {
   # A lock left by a container that no longer exists would prevent Chromium from starting.
   rm -f "$profile"/Singleton*
+  # The dialog that selects a file to send to a website opens where the user's files arrive.
+  mkdir -p /config/.config
+  printf 'XDG_%s_DIR="%s"\n' DOCUMENTS /uploads DOWNLOAD /downloads >/config/.config/user-dirs.dirs
   # The gateway authenticates every request, so Selkies does not.
   selkies session --runtime-dir="$XDG_RUNTIME_DIR" --session='sleep infinity' --wayland-session='sleep infinity' \
     --public --port=3000 --enable-basic-auth=false &

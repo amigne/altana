@@ -1,5 +1,6 @@
 import { stat } from "node:fs/promises";
 import { expect, test } from "@playwright/test";
+import { colour } from "../helpers/display.js";
 import { downloadRemotely, listFiles } from "../helpers/files.js";
 import { RemoteBrowser } from "../helpers/remote.js";
 import { compose, container, inside } from "../helpers/stack.js";
@@ -62,4 +63,42 @@ test("the user receives a file, which is deleted after the grace period", async 
   await expect.poll(state, { timeout: 20_000 }).toBeUndefined();
   expect(Date.now()).toBeGreaterThanOrEqual(Date.parse(expiresAt));
   expect(await inside("chromium", "ls -A /downloads")).not.toContain("big.bin");
+});
+
+test("the user sends a file, which a website receives, and which is deleted at its expiry", async ({ page }) => {
+  await page.locator("#globalFileInput").setInputFiles({
+    name: "sent.txt",
+    mimeType: "text/plain",
+    buffer: Buffer.from("sent by the user"),
+  });
+  const sent = async () => (await listFiles(page))["sent.txt"];
+  await expect.poll(async () => (await sent())?.state).toBe("available");
+  const { area, size, id, expiresAt } = await sent();
+  expect({ area, size }).toEqual({ area: "upload", size: 16 });
+  // Only the interface of Altana sends files to the user, and only downloads.
+  for (const path of [`/api/files/${id}/content`, "/browser/api/files/", "/browser/api/files/sent.txt"]) {
+    expect(await page.evaluate((url) => fetch(url).then(({ status }) => status), path), path).toBeGreaterThanOrEqual(403);
+  }
+
+  await remote.goto("https://site.test/form");
+  await expect.poll(() => colour(page)).toBe("green");
+  // The page is green, and the dialog is not. The page may not react to a click immediately after it appeared.
+  await expect(async () => {
+    await page.mouse.click(640, 400);
+    await expect.poll(() => colour(page), { timeout: 4000 }).not.toBe("green");
+  }).toPass({ timeout: 20_000 });
+  // "uploads" on the left, the only file, and "Ouvrir" at the bottom.
+  for (const [x, y] of [
+    [90, 211],
+    [300, 122],
+    [1227, 697],
+  ]) {
+    await page.mouse.click(x, y);
+    await page.waitForTimeout(1000);
+  }
+  await expect.poll(() => remote.evaluate("document.body.innerText")).toContain("sent by the user");
+
+  await expect.poll(sent, { timeout: 40_000 }).toBeUndefined();
+  expect(Date.now()).toBeGreaterThanOrEqual(Date.parse(expiresAt));
+  expect(await inside("chromium", "ls -A /uploads")).toBe("");
 });

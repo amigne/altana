@@ -27,8 +27,19 @@ class Handler(http.server.BaseHTTPRequestHandler):
         elif url.path == "/set-cookies":
             cookies = ("lasting=1; Max-Age=86400", "session=1")
             self.answer(b"set", *(("Set-Cookie", cookie) for cookie in cookies))
+        elif url.path == "/form":
+            self.answer(
+                b"<!doctype html><title>Form</title><form method=post enctype=multipart/form-data>"
+                b"<style>html { background: #0f0 }"
+                b"input { position: fixed; inset: 0; width: 100%; height: 100% }</style>"
+                b"<input type=file name=file onchange=form.submit()></form>"
+            )
         else:
             self.answer(b"<!doctype html><title>Test site</title><h1>Test site</h1>")
+
+    def do_POST(self):
+        """Returns what a form sent."""
+        self.answer(self.rfile.read(int(self.headers["Content-Length"])), content_type="text/plain")
 
     def answer(self, body, *headers, content_type="text/html"):
         self.send_response(200)
