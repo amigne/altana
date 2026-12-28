@@ -25,3 +25,4 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Clipboard for text and images, sound, full screen and a configurable quality, tested in Chromium, Chrome, Edge and Firefox.
 - Optional list of the only domains that the remote browser may visit.
 - Installation, update, backup, restoration and removal with the `altana` script.
+- User documentation in French and English, with an illustrated tutorial and the known limitations.

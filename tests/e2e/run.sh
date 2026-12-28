@@ -10,17 +10,25 @@ export E2E_HOST="e2e-$$.example.test"
 start_traefik
 export E2E_ADDRESS=$traefik_address
 # WebAuthn needs a certificate that the browser accepts. The browser is told to accept this public key.
-E2E_KEY_HASH=$(openssl x509 -in "$work/traefik/tls.crt" -pubkey -noout | openssl pkey -pubin -outform der |
-  openssl dgst -sha256 -binary | openssl base64)
+key_hash() {
+  openssl x509 -in "$1" -pubkey -noout | openssl pkey -pubin -outform der | openssl dgst -sha256 -binary | openssl base64
+}
+E2E_KEY_HASH=$(key_hash "$work/traefik/tls.crt")
 export E2E_KEY_HASH
 # Files are kept for seconds instead of hours.
 export E2E_RETENTION=25
-start_instance "$instance" "$E2E_HOST" "DOWNLOAD_RETENTION_SECONDS=$E2E_RETENTION" \
-  "UPLOAD_RETENTION_SECONDS=$E2E_RETENTION" DOWNLOAD_INCOMPLETE_RETENTION_SECONDS=15 DOWNLOAD_CLEANUP_INTERVAL_SECONDS=1 \
-  DOWNLOAD_TRANSFER_GRACE_SECONDS=8 \
-  DOWNLOAD_MAX_FILE_SIZE=250m UPLOAD_MAX_FILE_SIZE=1m STORAGE_MIN_FREE_SPACE=100m \
+settings=(
+  "DOWNLOAD_RETENTION_SECONDS=$E2E_RETENTION" "UPLOAD_RETENTION_SECONDS=$E2E_RETENTION"
+  DOWNLOAD_INCOMPLETE_RETENTION_SECONDS=15 DOWNLOAD_CLEANUP_INTERVAL_SECONDS=1 DOWNLOAD_TRANSFER_GRACE_SECONDS=8
+  DOWNLOAD_MAX_FILE_SIZE=250m UPLOAD_MAX_FILE_SIZE=1m STORAGE_MIN_FREE_SPACE=100m
   STREAM_FRAMERATE=24 STREAM_BITRATE=6000 STREAM_AUDIO_BITRATE=96000
+)
+# The pictures of the documentation show the default settings.
+[ -z "${E2E_ILLUSTRATIONS:-}" ] || settings=()
+start_instance "$instance" "$E2E_HOST" "${settings[@]}"
 start_site "$instance"
+E2E_SITE_KEY_HASH=$(key_hash "$work/site.crt")
+export E2E_SITE_KEY_HASH
 E2E_PASSWORD=$(password_of "$instance")
 export E2E_PASSWORD
 wait_for "the route" is_routed "$E2E_HOST"

@@ -16,7 +16,7 @@ export async function enterPassword(page) {
     if (next.test(page.url())) return;
     await page.locator("#username-textfield").fill("tester");
     await page.locator("#password-textfield").fill(E2E_PASSWORD);
-    await page.getByRole("button", { name: "Sign in", exact: true }).click();
+    await page.locator("#sign-in-button").click();
     await expect(page).toHaveURL(next);
   }).toPass({ timeout: 40_000 });
 }
@@ -33,7 +33,7 @@ export async function addSecondFactor(page, index) {
 }
 
 // The one-time code that Authelia writes to its messages before it lets the user add a second factor.
-function lastCode() {
+export function lastCode() {
   const messages = execFileSync(`${E2E_DIRECTORY}/altana`, ["messages"], { encoding: "utf8" });
   return messages.match(/-{10,}\s+([A-Z0-9]{8})\s+-{10,}/)?.[1];
 }

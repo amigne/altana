@@ -57,8 +57,8 @@ start_instance() {
 # https://site.test. Its address is in
 # a public range, but the network is internal: nothing leaves this machine.
 start_site() {
-  openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj /CN=site.test -keyout "$work/site.key" -out "$work/site.crt" \
-    2>/dev/null
+  openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj /CN=site.test -addext 'subjectAltName=DNS:site.test' \
+    -keyout "$work/site.key" -out "$work/site.crt" 2>/dev/null
   chmod a+r "$work/site.key"
   docker network create --internal --subnet "11.8.$(($$ % 250)).0/24" "$prefix-site" >/dev/null
   docker run --detach --name "$prefix-site" --network "$prefix-site" --network-alias site.test \
