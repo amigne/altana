@@ -31,7 +31,7 @@ COPY --from=upstream /var /var
 COPY files/ /
 USER 1000:1000
 
-# The base is empty: without PATH, some versions of Docker do not find the commands.
+# The base is empty and defines no PATH.
 ENV PATH=/usr/local/bin:/usr/bin:/usr/sbin
 ENV HOME=/config XDG_RUNTIME_DIR=/run/altana PIXELFLUX_WAYLAND=true SELKIES_QUARANTINE_XDG=off
 
