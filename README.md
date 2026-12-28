@@ -23,7 +23,9 @@ User documentation, in French and English, will be written in `docs/users/` alon
 
 ## Checks
 
-`scripts/check.sh` runs every check that CI runs. It needs Bash, Git, Node.js, Go, Python 3 and Docker.
+`scripts/check.sh` runs every check that CI runs. It needs Bash, Git, Node.js 22 or later, Go, a C compiler, Python 3 and Docker with Compose. A check that the machine cannot run, for example because it has no IPv6, prints `NOT TESTED`; CI runs them all.
+
+Vulnerabilities of third-party images are accepted only if they are listed in [`security/exceptions`](security/exceptions/README.md).
 
 ## Licence
 

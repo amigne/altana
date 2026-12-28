@@ -1,0 +1,120 @@
+#!/usr/bin/env bash
+# The checks that scripts/check.sh runs. They take their target as an argument, so that tests/checks can prove that
+# each of them detects a failure. Run from the root of the repository.
+
+YAMLLINT_VERSION=1.38.0
+RUFF_VERSION=0.17.8
+MARKDOWNLINT_VERSION=0.25.0
+ACTIONLINT_VERSION=v1.7.12
+GITLEAKS_VERSION=v8.30.1
+GOLANGCI_LINT_VERSION=v2.16.0
+GOVULNCHECK_VERSION=v1.11.0
+SHELLCHECK_IMAGE=koalaman/shellcheck:v0.12.0@sha256:58f379f5dc85dd049c9795f66706745f7cf9c8638f5149f4a5b87c0d42de4149
+HADOLINT_IMAGE=hadolint/hadolint:v2.17.0@sha256:fcfb13bca1f605f3eb57d6afe57feb3451d1d4cbdfee1d3bdeeb3e7275b0f569
+TRIVY_IMAGE=aquasec/trivy:0.77.0@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36
+export TRIVY_IMAGE
+
+root=$(git -C "$(dirname "${BASH_SOURCE[0]}")" rev-parse --show-toplevel)
+
+prepare_python() {
+  [ -x "$root/.venv/bin/pip" ] || python3 -m venv "$root/.venv"
+  "$root/.venv/bin/pip" install --quiet --disable-pip-version-check \
+    "yamllint==$YAMLLINT_VERSION" "ruff==$RUFF_VERSION"
+}
+
+# list_files <directory> <pattern...>: the files Git knows or would add, each followed by a null character.
+list_files() {
+  git -C "$1" ls-files -z --cached --others --exclude-standard -- "${@:2}"
+}
+
+check_version() {
+  # SemVer 2.0.0, limited to the pre-release suffix this project uses.
+  if ! grep -Eqx '(0|[1-9][0-9]*)(\.(0|[1-9][0-9]*)){2}(-dev)?' "$1/VERSION"; then
+    echo "VERSION does not hold X.Y.Z or X.Y.Z-dev" >&2
+    return 1
+  fi
+}
+
+check_markdown() {
+  (cd "$1" && npx --yes "markdownlint-cli2@$MARKDOWNLINT_VERSION")
+}
+
+check_yaml() {
+  (cd "$1" && list_files . '*.yml' '*.yaml' | xargs -0 "$root/.venv/bin/yamllint" --strict)
+}
+
+check_python() {
+  (cd "$1" && "$root/.venv/bin/ruff" check && "$root/.venv/bin/ruff" format --check)
+}
+
+check_shell() {
+  list_files "$1" '*.sh' |
+    xargs -0 docker run --rm --volume "$1:/mnt:ro" --workdir /mnt "$SHELLCHECK_IMAGE" --external-sources
+}
+
+check_workflows() {
+  (cd "$1" && go run "github.com/rhysd/actionlint/cmd/actionlint@$ACTIONLINT_VERSION")
+}
+
+check_secrets() {
+  (cd "$1" && go run "github.com/zricethezav/gitleaks/v8@$GITLEAKS_VERSION" git --no-banner --redact .)
+}
+
+check_configuration() {
+  local options=()
+  # Behind a proxy that inspects TLS, Trivy needs the local certificate bundle.
+  if [ -n "${SSL_CERT_FILE:-}" ]; then
+    options+=(--volume "$SSL_CERT_FILE:/ca.crt:ro" --env SSL_CERT_FILE=/ca.crt)
+  fi
+  docker run --rm "${options[@]}" --volume "$1:/src:ro" --volume altana-trivy-cache:/root/.cache \
+    "$TRIVY_IMAGE" filesystem --no-progress --scanners vuln,misconfig,secret --include-dev-deps \
+    --severity MEDIUM,HIGH,CRITICAL --exit-code 1 --skip-dirs .venv --skip-dirs '**/node_modules' /src
+}
+
+check_go_tests() {
+  (cd "$1" && go test -race -count=1 ./...)
+}
+
+check_go_lint() {
+  (cd "$1" && go run "github.com/golangci/golangci-lint/v2/cmd/golangci-lint@$GOLANGCI_LINT_VERSION" run \
+    --config "$root/.golangci.yaml" --allow-parallel-runners)
+}
+
+check_go_vulnerabilities() {
+  if [ -z "${CI:-}" ] && ! curl --silent --fail --max-time 10 --output /dev/null https://vuln.go.dev/index/db.json; then
+    echo "NOT TESTED: vuln.go.dev is not reachable from here. CI tests it."
+    return
+  fi
+  (cd "$1" && go run "golang.org/x/vuln/cmd/govulncheck@$GOVULNCHECK_VERSION" ./...)
+}
+
+check_dockerfiles() {
+  list_files "$1" '*Dockerfile' |
+    xargs -0 docker run --rm --volume "$1:/mnt:ro" --workdir /mnt "$HADOLINT_IMAGE" hadolint
+}
+
+# build_image <directory> <tag>
+build_image() {
+  local options=()
+  if [ -n "${SSL_CERT_FILE:-}" ]; then
+    options+=(--secret "id=ca_certificates,src=$SSL_CERT_FILE")
+  fi
+  docker build --quiet "${options[@]}" --tag "$2" "$1"
+}
+
+# check_image <image> [exceptions file]
+check_image() {
+  "$root/.venv/bin/python" "$root/scripts/image_scan.py" "$@"
+}
+
+prepare_npm() {
+  (cd "$1" && npm ci --no-fund --no-audit)
+}
+
+check_npm_lint() {
+  (cd "$1" && npx eslint --max-warnings 0 .)
+}
+
+check_npm_vulnerabilities() {
+  (cd "$1" && npm audit --audit-level=moderate)
+}

@@ -9,3 +9,5 @@ globs:
 ignores:
   - "**/node_modules/**"
   - ".venv/**"
+  # Written by Playwright.
+  - "**/test-results/**"

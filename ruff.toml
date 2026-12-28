@@ -3,3 +3,5 @@ target-version = "py311"
 
 [lint]
 select = ["B", "E", "F", "I", "N", "PL", "RUF", "S", "SIM", "UP", "W"]
+# The scripts run fixed commands of the development machine.
+ignore = ["S603", "S607"]
