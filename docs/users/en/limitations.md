@@ -21,6 +21,6 @@
 
 ## Local browser
 
-- Copying images is not guaranteed in Safari.
+- Safari has not been tested with this version. Copying images is not guaranteed in it.
 - Your browser may ask for your permission before it uses the clipboard.
 - Sound starts only after a click or a key press.

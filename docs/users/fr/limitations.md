@@ -21,6 +21,6 @@
 
 ## Navigateur local
 
-- La copie d'images n'est pas garantie dans Safari.
+- Safari n'a pas été testé avec cette version. La copie d'images n'y est pas garantie.
 - Votre navigateur peut demander votre autorisation avant d'utiliser le presse-papiers.
 - Le son ne commence qu'après un clic ou une touche.
