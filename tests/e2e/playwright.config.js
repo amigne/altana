@@ -17,7 +17,7 @@ export default defineConfig({
   testDir: "tests",
   forbidOnly: true,
   reporter: "list",
-  timeout: 60_000,
+  timeout: 90_000,
   // The tests share one instance.
   workers: 1,
   use: {

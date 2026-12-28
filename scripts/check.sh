@@ -50,15 +50,15 @@ for image in authelia chromium egress; do
 done
 check "End-to-end tests: lint" check_npm_lint tests/e2e
 check "End-to-end tests: vulnerabilities" check_npm_vulnerabilities tests/e2e
-check "End-to-end tests" tests/e2e/run.sh
 check "Failures are detected" tests/checks/detects-failures.sh
-check "Stack: gateway" tests/stack/gateway.sh
-# One after the other: Docker has about 30 networks to give, and an instance takes 4 of them.
-for test in isolation login; do
-  check "Stack: $test" flock "$logs/lane" "tests/stack/$test.sh"
+# A browser drops its connections when a network appears on its machine, as Docker does for the other tests. The
+# end-to-end tests are therefore alone with Docker.
+check "End-to-end tests" flock "$logs/docker" tests/e2e/run.sh
+for test in isolation login gateway; do
+  check "Stack: $test" flock --shared "$logs/docker" "tests/stack/$test.sh"
 done
 for test in authelia egress network sandbox upload; do
-  check "Third-party behaviour: $test" "tests/third-party/$test.sh"
+  check "Third-party behaviour: $test" flock --shared "$logs/docker" "tests/third-party/$test.sh"
 done
 
 failed=()
