@@ -120,6 +120,7 @@ test("the profile survives a restart and an update of the image", async () => {
   await remote.goto(`${site}/set-cookies`);
   await remote.evaluate("localStorage.setItem('kept', 'yes')");
   await remote.close();
+  remote = undefined;
 
   const image = `${process.env.E2E_INSTANCE}-chromium`;
   const before = await docker("inspect", container("chromium"), "--format", "{{.Image}}");
@@ -128,7 +129,7 @@ test("the profile survives a restart and an update of the image", async () => {
   expect(await docker("inspect", container("chromium"), "--format", "{{.Image}}")).not.toBe(before);
   // Chromium itself has started again with this profile.
   await expect
-    .poll(() => inside("chromium", `pgrep --count --full -- '^/usr/lib/chromium/chromium --user-data-dir=${profile}'`))
+    .poll(() => inside("chromium", `pgrep --count --full -- '^/usr/lib/chromium/chromium --user-data-dir=${profile}' || true`))
     .not.toBe("0");
   await compose("restart", "chromium");
   await compose("up", "--detach", "--wait", "--no-build", "chromium");
