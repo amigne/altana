@@ -92,6 +92,27 @@ expect "with both factors, the user can change the password" 200 "$(first_factor
 expect "only the administrator gives a new password" 404 \
   "$(visit /auth/api/reset-password/identity/start --header 'Content-Type: application/json' --data '{"username":"tester"}')"
 
+# The codes of all addresses count together: the test network of Traefik has several.
+visitor=8
+first_factor "$password" >/dev/null
+cookie="authelia_session=$(session_cookie)"
+# wrong_codes <path>: the answers to 15 wrong codes, from 5 addresses at the same time. Each request writes the host and
+# the headers in another way.
+wrong_codes() {
+  # shellcheck disable=SC2016 # The variables belong to the inner shell.
+  for _ in {1..5}; do
+    docker run --rm --network "$public" --entrypoint bash "$CHROMIUM_IMAGE" -c '
+      for i in 1 2 3; do
+        curl --silent --insecure --output /dev/null --write-out "%{http_code}\n" --resolve "$0:443:$1" --cookie "$2" \
+          --header "Host: $0:$((RANDOM + i))" --header "X-Altana-Codes: $RANDOM" \
+          --header "Content-Type: application/json" --data "{\"token\":\"000000\"}" "https://$0$3"
+      done' "$host" "$traefik_address" "$cookie" "$1" &
+  done | sort -u | xargs
+}
+expect "wrong codes are limited for all addresses together" "403 429" "$(wrong_codes /auth/api/secondfactor/totp)"
+# One more try is allowed every 12 seconds.
+expect "another spelling of the address changes nothing" 429 "$(wrong_codes /auth/api/secondfactor/%74otp | grep -o 429)"
+
 smtp=$(compose "$a" run --rm --no-deps --no-TTY --env SMTP_ADDRESS=submission://mail.example.test:587 \
   --env SMTP_USERNAME=altana --env 'SMTP_SENDER=Altana <altana@example.test>' authelia authelia config validate 2>/dev/null)
 expect "messages can be sent by e-mail" "Configuration parsed and loaded successfully without errors." "$(xargs <<<"$smtp")"

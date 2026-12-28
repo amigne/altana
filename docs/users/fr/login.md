@@ -28,6 +28,7 @@ Vous pouvez changer votre mot de passe et vos seconds facteurs sur la même page
 - Une session se termine dans tous les cas 12 heures après la connexion, et après 1 heure sans utilisation. Un navigateur distant ouvert compte comme une utilisation.
 - Pour vous déconnecter, cliquez sur **Se déconnecter** dans la [liste des fichiers](files.md), ou ouvrez l'adresse `/auth/logout`. Toutes les fenêtres du navigateur distant qui utilisent cette session se ferment en moins d'une minute, y compris dans les autres onglets. Il en va de même à la fin des 12 heures.
 - Après 3 échecs en 2 minutes, l'utilisateur et l'adresse sont bannis pendant 5 minutes. Le bon mot de passe est alors refusé lui aussi.
+- Tous les visiteurs ensemble peuvent essayer 10 codes de second facteur de suite, puis 5 par minute.
 - Un redémarrage d'Altana met fin à toutes les sessions.
 
 Les [paramètres](settings.md) modifient ces valeurs.
