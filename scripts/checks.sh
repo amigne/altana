@@ -35,6 +35,11 @@ check_version() {
   fi
 }
 
+# Installed first: npx does not support that two checks install the same package at once.
+prepare_markdown() {
+  npx --yes --package "markdownlint-cli2@$MARKDOWNLINT_VERSION" -- true
+}
+
 check_markdown() {
   (cd "$1" && npx --yes "markdownlint-cli2@$MARKDOWNLINT_VERSION")
 }

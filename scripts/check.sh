@@ -21,6 +21,7 @@ check() {
 }
 
 prepare_python
+prepare_markdown
 prepare_npm tests/e2e
 build_image src/gateway altana-gateway:check
 
