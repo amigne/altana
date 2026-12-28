@@ -1,6 +1,7 @@
 package main
 
 import (
+	"errors"
 	"fmt"
 	"net/url"
 	"os"
@@ -21,7 +22,8 @@ type config struct {
 	database                                                string
 	downloadDirectory, uploadDirectory                      string
 	downloadRetention, uploadRetention, incompleteRetention time.Duration
-	cleanupInterval                                         time.Duration
+	cleanupInterval, transferGrace, stallTimeout            time.Duration
+	deleteAfterTransfer                                     bool
 }
 
 func readConfig() (config, error) {
@@ -50,10 +52,15 @@ func readConfig() (config, error) {
 		{"UPLOAD_RETENTION_SECONDS", &c.uploadRetention, 18000, 0},
 		{"DOWNLOAD_INCOMPLETE_RETENTION_SECONDS", &c.incompleteRetention, 3600, 0},
 		{"DOWNLOAD_CLEANUP_INTERVAL_SECONDS", &c.cleanupInterval, 60, 60},
+		{"DOWNLOAD_TRANSFER_GRACE_SECONDS", &c.transferGrace, 600, 0},
+		{"DOWNLOAD_STALL_TIMEOUT_SECONDS", &c.stallTimeout, 60, 0},
 	} {
 		if *setting.value, err = readSeconds(setting.name, setting.byDefault, setting.maximum); err != nil {
 			return c, err
 		}
+	}
+	if c.deleteAfterTransfer, err = strconv.ParseBool(readString("DOWNLOAD_DELETE_AFTER_TRANSFER", "true")); err != nil {
+		return c, errors.New("DOWNLOAD_DELETE_AFTER_TRANSFER must be true or false")
 	}
 	return c, nil
 }

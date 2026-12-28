@@ -26,7 +26,7 @@ func testConfig(t *testing.T) config {
 		host: testHost, login: nowhere, browser: nowhere, sessionCheckInterval: 20 * time.Millisecond,
 		database: filepath.Join(t.TempDir(), "altana.db"), downloadDirectory: t.TempDir(), uploadDirectory: t.TempDir(),
 		downloadRetention: testRetention, uploadRetention: testRetention, incompleteRetention: testIncompleteRetention,
-		cleanupInterval: time.Minute,
+		cleanupInterval: time.Minute, transferGrace: testGrace, deleteAfterTransfer: true, stallTimeout: 300 * time.Millisecond,
 	}
 }
 

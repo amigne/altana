@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"reflect"
 	"slices"
 	"strings"
 	"syscall"
@@ -17,6 +18,7 @@ import (
 const (
 	testRetention           = 5 * time.Hour
 	testIncompleteRetention = time.Hour
+	testGrace               = 10 * time.Minute
 )
 
 // library is a files with a clock that the tests move.
@@ -181,7 +183,7 @@ func TestFilesExpireEvenAfterARestart(t *testing.T) {
 	defer func() { _ = second.close() }()
 	second.after(t, testRetention-time.Minute)
 	after := second.expect(t, map[string]state{"download:a.txt": available, "upload:deep/er/b.txt": available})
-	if !maps.Equal(before, after) {
+	if !reflect.DeepEqual(before, after) {
 		t.Errorf("got %v instead of %v", after, before)
 	}
 	second.after(t, time.Minute+time.Second)

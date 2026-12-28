@@ -36,9 +36,14 @@ Files stay on the server for a short time only. All these settings are numbers o
 | `DOWNLOAD_RETENTION_SECONDS` | `18000` (5 hours) | A downloaded file is deleted this long after the end of its download |
 | `UPLOAD_RETENTION_SECONDS` | `18000` (5 hours) | A file sent to the remote browser is deleted this long after it arrived |
 | `DOWNLOAD_INCOMPLETE_RETENTION_SECONDS` | `3600` (1 hour) | An incomplete file is deleted after this time without activity. This includes paused downloads, and downloads that Chromium keeps until you confirm them. |
+| `DOWNLOAD_DELETE_AFTER_TRANSFER` | `true` | A downloaded file is deleted soon after you received it. With `false`, it is kept until its expiry. |
+| `DOWNLOAD_TRANSFER_GRACE_SECONDS` | `600` (10 minutes) | Time between a complete transfer to your computer and the deletion. You can transfer the file again during this time, which then starts again. |
+| `DOWNLOAD_STALL_TIMEOUT_SECONDS` | `60` | A transfer stops if your computer accepts nothing for this time. The file is kept, and you can resume. |
 | `DOWNLOAD_CLEANUP_INTERVAL_SECONDS` | `60` | Time between two checks, 60 at most |
 
 A change of the first two settings applies to the next files only.
+
+A web server cannot know whether your browser saved a file. It only knows that it sent every byte. Check the file on your computer before the end of the 10 minutes.
 
 ## Websites that can be reached
 
