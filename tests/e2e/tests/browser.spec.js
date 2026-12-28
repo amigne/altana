@@ -89,7 +89,8 @@ test("downloads go to their own directory", async () => {
   await start();
   await remote.goto(site);
   await remote.goto(`${site}/download/report.bin?size=100000`);
-  await expect.poll(() => inside("chromium", "stat --format '%n %s' /downloads/*")).toBe("/downloads/report.bin 100000");
+  const files = "find /downloads -type f -ignore_readdir_race -printf '%p %s\\n'";
+  await expect.poll(() => inside("chromium", files)).toBe("/downloads/report.bin 100000");
   await inside("chromium", "rm /downloads/report.bin");
 });
 
