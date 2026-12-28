@@ -79,6 +79,8 @@ d=$(directory shell)
 # shellcheck disable=SC2016 # The variable belongs to the script that is written.
 printf '#!/bin/bash\nrm $1\n' >"$d/script.sh"
 detects "a shell script error" SC2086 check_shell "$d"
+mv "$d/script.sh" "$d/program"
+detects "an error in a shell program without extension" SC2086 check_shell "$d"
 
 d=$(directory workflow)
 mkdir -p "$d/.github/workflows"

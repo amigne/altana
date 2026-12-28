@@ -172,7 +172,7 @@ end_backup() {
 backup() {
   local file=${1:-} instance status=0
   check_server
-  [ -s secrets/storage ] && has_volume authelia || fail "Altana is not installed in this directory."
+  if [ ! -s secrets/storage ] || ! has_volume authelia; then fail "Altana is not installed in this directory."; fi
   instance=$(setting ALTANA_INSTANCE)
   if [ -z "$file" ]; then
     (umask 077 && mkdir -p backups)
