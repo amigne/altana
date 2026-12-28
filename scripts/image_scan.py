@@ -104,6 +104,8 @@ def trivy(kind, target, *mounts):
     output = run(
         *("docker", "run", "--rm", *options, "--volume", "altana-trivy-cache:/root/.cache", TRIVY_IMAGE),
         *(kind, "--quiet", "--scanners", "vuln", "--severity", "MEDIUM,HIGH,CRITICAL"),
+        # The database is downloaded beforehand, and the cache of results cannot be shared by several scans.
+        *("--skip-db-update", "--cache-backend", "memory"),
         *("--list-all-pkgs", "--timeout", "15m", "--format", "json", target),
     )
     return json.loads(output).get("Results") or []

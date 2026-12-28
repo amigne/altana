@@ -23,6 +23,7 @@ check() {
 prepare_python
 prepare_markdown
 prepare_npm tests/e2e
+prepare_trivy
 images=(gateway chromium egress)
 builds=()
 for image in "${images[@]}"; do
