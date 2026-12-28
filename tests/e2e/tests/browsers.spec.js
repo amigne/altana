@@ -36,7 +36,8 @@ test("text is copied in both directions", async ({ page }) => {
   await remote.evaluate(`element.value = ${JSON.stringify(received)}`);
   await page.keyboard.press("Control+a");
   await page.keyboard.press("Control+c");
-  await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe(received);
+  // Firefox fails while the clipboard changes.
+  await expect.poll(() => page.evaluate(() => navigator.clipboard.readText().catch(() => ""))).toBe(received);
 });
 
 test("images are copied in both directions", async ({ page }) => {

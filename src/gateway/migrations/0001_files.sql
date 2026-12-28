@@ -13,6 +13,8 @@ CREATE TABLE files (
   changed_at INTEGER NOT NULL,
   completed_at INTEGER NOT NULL DEFAULT 0,
   expires_at INTEGER NOT NULL DEFAULT 0,
+  -- The parts of the file that were sent, as a JSON list of [first byte, byte after the last one].
+  sent TEXT NOT NULL DEFAULT '[]',
   UNIQUE (area, path)
 ) STRICT;
 
