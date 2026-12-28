@@ -9,3 +9,4 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Added
 
 - Requirements specification, development rules and continuous integration.
+- Decision records on Authelia, the Chromium sandbox, network isolation, uploads and the outbound proxy, each with its test.

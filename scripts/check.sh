@@ -4,6 +4,7 @@ set -euo pipefail
 
 MARKDOWNLINT_VERSION=0.25.0
 YAMLLINT_VERSION=1.38.0
+RUFF_VERSION=0.17.8
 ACTIONLINT_VERSION=v1.7.12
 GITLEAKS_VERSION=v8.30.1
 SHELLCHECK_IMAGE=koalaman/shellcheck:v0.12.0@sha256:58f379f5dc85dd049c9795f66706745f7cf9c8638f5149f4a5b87c0d42de4149
@@ -35,16 +36,17 @@ check_version() {
 }
 
 check_yaml() {
-  local venv="$root/.venv"
-  [ -x "$venv/bin/pip" ] || python3 -m venv "$venv" || return 1
-  "$venv/bin/pip" install --quiet --disable-pip-version-check "yamllint==$YAMLLINT_VERSION" || return 1
   git ls-files -z --cached --others --exclude-standard -- '*.yml' '*.yaml' |
-    xargs -0 "$venv/bin/yamllint" --strict
+    xargs -0 .venv/bin/yamllint --strict
+}
+
+check_python() {
+  .venv/bin/ruff check && .venv/bin/ruff format --check
 }
 
 check_shell() {
   git ls-files -z --cached --others --exclude-standard -- '*.sh' |
-    xargs -0 docker run --rm --volume "$root:/mnt:ro" --workdir /mnt "$SHELLCHECK_IMAGE"
+    xargs -0 docker run --rm --volume "$root:/mnt:ro" --workdir /mnt "$SHELLCHECK_IMAGE" --external-sources
 }
 
 check_trivy() {
@@ -58,13 +60,20 @@ check_trivy() {
     --severity MEDIUM,HIGH,CRITICAL --exit-code 1 --skip-dirs .venv /src
 }
 
+[ -x .venv/bin/pip ] || python3 -m venv .venv
+.venv/bin/pip install --quiet --disable-pip-version-check "yamllint==$YAMLLINT_VERSION" "ruff==$RUFF_VERSION"
+
 check "Version" check_version
 check "Markdown" npx --yes "markdownlint-cli2@$MARKDOWNLINT_VERSION"
 check "YAML" check_yaml
+check "Python" check_python
 check "Shell scripts" check_shell
 check "GitHub Actions workflows" go run "github.com/rhysd/actionlint/cmd/actionlint@$ACTIONLINT_VERSION"
 check "Secrets in Git history" go run "github.com/zricethezav/gitleaks/v8@$GITLEAKS_VERSION" git --no-banner --redact .
 check "Dependencies and configuration" check_trivy
+for test in authelia egress network sandbox upload; do
+  check "Third-party behaviour: $test" "tests/third-party/$test.sh"
+done
 
 failed=()
 for i in "${!names[@]}"; do
