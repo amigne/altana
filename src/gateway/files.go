@@ -28,6 +28,8 @@ type area struct {
 	name      string
 	root      *os.Root
 	retention time.Duration
+	// The largest size of a file, and of all of them.
+	maxFile, maxTotal int64
 }
 
 // files follows what Chromium and Selkies write, and deletes it when its time has come.
@@ -46,25 +48,34 @@ type files struct {
 	// active counts the transfers of each file.
 	active    map[int64]int
 	transfers sync.WaitGroup
+	// minFree is how much of the disk must remain free.
+	minFree        int64
+	availableSpace func(area) (int64, error)
+	removed        []*removedFile
+	notices        []notice
+	lastNotice     int64
 }
 
 func openFiles(ctx context.Context, c config) (*files, error) {
 	f := &files{
 		incompleteRetention: c.incompleteRetention, grace: c.transferGrace, deleteAfterTransfer: c.deleteAfterTransfer,
 		stallTimeout: c.stallTimeout, now: time.Now, active: map[int64]int{},
+		minFree: c.minFreeSpace, availableSpace: availableSpace,
 	}
 	for _, one := range []struct {
 		name, directory string
 		retention       time.Duration
+		maxFile         int64
+		maxTotal        int64
 	}{
-		{"download", c.downloadDirectory, c.downloadRetention},
-		{"upload", c.uploadDirectory, c.uploadRetention},
+		{"download", c.downloadDirectory, c.downloadRetention, c.downloadMaxFile, c.downloadMaxTotal},
+		{"upload", c.uploadDirectory, c.uploadRetention, c.uploadMaxFile, c.uploadMaxTotal},
 	} {
 		root, err := os.OpenRoot(one.directory)
 		if err != nil {
 			return nil, errors.Join(err, f.close())
 		}
-		f.areas = append(f.areas, area{one.name, root, one.retention})
+		f.areas = append(f.areas, area{one.name, root, one.retention, one.maxFile, one.maxTotal})
 	}
 	var err error
 	if f.store, err = openStore(ctx, c.database); err != nil {
@@ -79,6 +90,9 @@ func (f *files) close() error {
 	var errs []error
 	for _, a := range f.areas {
 		errs = append(errs, a.root.Close())
+	}
+	for _, file := range f.removed {
+		errs = append(errs, file.Close())
 	}
 	if f.store != nil {
 		errs = append(errs, f.store.close())
@@ -193,15 +207,17 @@ func (f *files) scan(ctx context.Context) error {
 		return err
 	}
 	var errs []error
+	arriving := map[string]bool{}
 	for _, a := range f.areas {
-		if err := f.scanArea(ctx, a, owner); err != nil {
+		if err := f.scanArea(ctx, a, owner, arriving); err != nil {
 			errs = append(errs, fmt.Errorf("%s: %w", a.name, err))
 		}
 	}
-	return errors.Join(errs...)
+	return errors.Join(append(errs, f.enforceLimits(ctx, arriving), f.empty())...)
 }
 
-func (f *files) scanArea(ctx context.Context, a area, owner string) error {
+// scanArea adds to arriving what is not complete, or was not at the last scan.
+func (f *files) scanArea(ctx context.Context, a area, owner string, arriving map[string]bool) error {
 	entries, err := a.entries(".")
 	if err != nil {
 		return err
@@ -227,6 +243,9 @@ func (f *files) scanArea(ctx context.Context, a area, owner string) error {
 				return err
 			}
 			exists = false
+		}
+		if !exists || r.state == incomplete {
+			arriving[a.name+"/"+e.path] = true
 		}
 		updated := r
 		if !exists {
@@ -329,12 +348,37 @@ func (f *files) remove(ctx context.Context, a area, r record) error {
 		if e.inode != r.inode || r.state != incomplete && e.content != r.content {
 			return errChanged
 		}
+		var file *os.File
+		if r.state == incomplete {
+			file = a.openForRemoval(r)
+		}
 		err = a.root.Remove(r.path)
+		if file != nil {
+			f.removed = append(f.removed, &removedFile{file, f.now()})
+			err = errors.Join(err, f.empty())
+		}
 	}
 	if err != nil && !errors.Is(err, fs.ErrNotExist) {
 		return withoutPath(err)
 	}
 	return f.store.forget(ctx, r.id)
+}
+
+// openForRemoval returns nil if the file cannot be opened, for example because it is no longer the same.
+func (a area) openForRemoval(r record) *os.File {
+	file, err := a.root.OpenFile(r.path, os.O_WRONLY|syscall.O_NOFOLLOW|syscall.O_NONBLOCK, 0)
+	if err != nil {
+		return nil
+	}
+	info, err := file.Stat()
+	if err == nil {
+		var e entry
+		if e, err = newEntry(r.path, info); err == nil && e.inode == r.inode {
+			return file
+		}
+	}
+	_ = file.Close()
+	return nil
 }
 
 // withoutPath removes the name of the file from an error, because names are private.

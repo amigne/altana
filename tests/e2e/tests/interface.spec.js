@@ -17,7 +17,7 @@ const files = [
 ];
 
 // Shows given files at a given time, whatever the server has.
-async function show(page, list = { now, deleteAfterTransfer: true, graceSeconds: 600, files }) {
+async function show(page, list = { now, deleteAfterTransfer: true, graceSeconds: 600, files, notices: [] }) {
   // The clock of this computer is two hours late: the page must use the one of the server.
   await page.clock.setFixedTime("2030-01-01T10:00:00Z");
   await page.route("/api/files", (route) => route.fulfill({ json: list }));
@@ -47,6 +47,7 @@ for (const [device, viewport] of Object.entries({
       await expect(row(page, "onerror").locator(".left")).toHaveText("About to be deleted");
       await expect(row(page, "letter.txt").getByRole("link")).toHaveCount(0);
       await expect(page.locator("#rules")).toContainText("10 min");
+      await expect(row(page, "a long name")).toContainText("4.7 GB");
       await expect(page).toHaveTitle("Altana");
       // Nothing is wider than the window.
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(viewport.width);
@@ -69,7 +70,7 @@ test("the interface is in French or in English, and remembers the choice", async
   await expect(page.getByRole("link", { name: "Se déconnecter" })).toBeVisible();
 
   const french = await browser.newPage({ locale: "fr-CH" });
-  await show(french, { now, deleteAfterTransfer: false, graceSeconds: 600, files: [] });
+  await show(french, { now, deleteAfterTransfer: false, graceSeconds: 600, files: [], notices: [] });
   await expect(french.getByText("Aucun fichier.", { exact: true })).toBeVisible();
   await expect(french.locator("#rules")).toContainText("jusqu'à son échéance");
   await french.close();

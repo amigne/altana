@@ -36,6 +36,16 @@ export const texts = {
     afterTransfer: "Après le transfert",
     unreachable: "Le serveur ne répond pas. Nouvel essai en cours…",
     notDeleted: (name) => `« ${name} » n'a pas pu être supprimé. Réessayez.`,
+    dismiss: "Fermer",
+    notices: {
+      fileSize: (name, limit) => `${name} a été refusé : un fichier ne peut pas dépasser ${limit}.`,
+      totalSize: (name, limit) =>
+        `${name} a été refusé : les fichiers ne peuvent pas dépasser ${limit} en tout. Supprimez-en.`,
+      freeSpace: (name, limit) =>
+        `${name} a été refusé : le disque du serveur doit garder ${limit} libres. Supprimez des fichiers.`,
+    },
+    quoted: (name) => `« ${name} »`,
+    unnamed: "Un téléchargement",
     units: ["o", "Ko", "Mo", "Go", "To"],
   },
   en: {
@@ -74,6 +84,16 @@ export const texts = {
     afterTransfer: "After the transfer",
     unreachable: "The server does not answer. Trying again…",
     notDeleted: (name) => `“${name}” could not be deleted. Try again.`,
+    dismiss: "Close",
+    notices: {
+      fileSize: (name, limit) => `${name} was refused: a file cannot be larger than ${limit}.`,
+      totalSize: (name, limit) =>
+        `${name} was refused: all files together cannot be larger than ${limit}. Delete some of them.`,
+      freeSpace: (name, limit) =>
+        `${name} was refused: ${limit} must remain free on the disk of the server. Delete some files.`,
+    },
+    quoted: (name) => `“${name}”`,
+    unnamed: "A download",
     units: ["B", "KB", "MB", "GB", "TB"],
   },
 };

@@ -16,8 +16,9 @@ const text = (key, ...values) => {
 
 function formatSize(bytes) {
   let unit = 0;
-  while (bytes >= 1000 && unit < text("units").length - 1) {
-    bytes /= 1000;
+  // As Chromium and Windows count.
+  while (bytes >= 1024 && unit < text("units").length - 1) {
+    bytes /= 1024;
     unit++;
   }
   const number = new Intl.NumberFormat(language, { maximumFractionDigits: unit > 0 && bytes < 100 ? 1 : 0 });
@@ -93,12 +94,38 @@ function updateRow(row, file) {
   set(find(".left", row), left);
 }
 
+// Tells which files were refused because of a limit, until the user closes the message.
+function renderNotices() {
+  const shown = find("#notices");
+  if (shown.dataset.ids === String(list.notices.map(({ id }) => id))) return;
+  shown.dataset.ids = list.notices.map(({ id }) => id);
+  shown.replaceChildren(
+    ...list.notices.map(({ id, name, reason, limit }) => {
+      const item = document.createElement("li");
+      const message = document.createElement("span");
+      // Chromium gives a name to a file only at the end of its download.
+      const temporary = name.startsWith(".") || name.endsWith(".crdownload");
+      message.textContent = text("notices")[reason](temporary ? text("unnamed") : text("quoted", name), formatSize(limit));
+      const button = document.createElement("button");
+      button.type = "button";
+      button.textContent = text("dismiss");
+      button.addEventListener("click", async () => {
+        await request(`/api/notices/${id}`, { method: "DELETE" }).catch(() => undefined);
+        await refresh();
+      });
+      item.append(message, button);
+      return item;
+    }),
+  );
+}
+
 function render() {
   const message = find("#problem");
   message.hidden = !problem;
   set(message, problem ? text(...problem) : "");
   if (!list) return;
   set(find("#rules"), list.deleteAfterTransfer ? text("rules", formatDuration(list.graceSeconds)) : text("rulesKept"));
+  renderNotices();
   const present = new Set(list.files.map(({ id }) => id));
   for (const [id, row] of rows) {
     if (present.has(id)) continue;
@@ -160,6 +187,7 @@ function setLanguage(chosen) {
   translate(document);
   for (const row of rows.values()) row.remove();
   rows.clear();
+  delete find("#notices").dataset.ids;
   render();
 }
 

@@ -73,10 +73,11 @@ func run(ctx context.Context, settings config) (err error) {
 
 func newHandler(settings config, files *files) http.Handler {
 	protected := http.NewServeMux()
-	protected.Handle(browserPath, files.rememberUser(newBrowser(settings)))
+	protected.Handle(browserPath, files.rememberUser(files.limitUploads(newBrowser(settings))))
 	protected.HandleFunc("GET /api/files", files.serveList)
 	protected.HandleFunc("GET /api/files/{id}/content", files.serveContent)
 	protected.HandleFunc("DELETE /api/files/{id}", files.serveDeletion)
+	protected.HandleFunc("DELETE /api/notices/{id}", files.serveDismissal)
 	protected.HandleFunc("GET /{$}", serveWeb)
 	protected.HandleFunc("GET /assets/{name}", serveWeb)
 

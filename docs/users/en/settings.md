@@ -29,7 +29,7 @@ All settings are in the file `src/.env`. Copy `src/.env.example` to create it. A
 
 ## Files
 
-Files stay on the server for a short time only. All these settings are numbers of seconds.
+Files stay on the server for a short time only. Times are numbers of seconds. Sizes are numbers followed by `m` or `g`, for example `500m` or `5g`.
 
 | Setting | Default | Meaning |
 | --- | --- | --- |
@@ -40,8 +40,15 @@ Files stay on the server for a short time only. All these settings are numbers o
 | `DOWNLOAD_TRANSFER_GRACE_SECONDS` | `600` (10 minutes) | Time between a complete transfer to your computer and the deletion. You can transfer the file again during this time, which then starts again. |
 | `DOWNLOAD_STALL_TIMEOUT_SECONDS` | `60` | A transfer stops if your computer accepts nothing for this time. The file is kept, and you can resume. |
 | `DOWNLOAD_CLEANUP_INTERVAL_SECONDS` | `60` | Time between two checks, 60 at most |
+| `DOWNLOAD_MAX_FILE_SIZE` | `5g` | Largest size of a download |
+| `DOWNLOAD_MAX_TOTAL_SIZE` | `20g` | Largest size of all downloads together |
+| `UPLOAD_MAX_FILE_SIZE` | `5g` | Largest size of a file sent to the remote browser |
+| `UPLOAD_MAX_TOTAL_SIZE` | `10g` | Largest size of all sent files together |
+| `STORAGE_MIN_FREE_SPACE` | `5g` | Space that must remain free on the disk of the server |
 
-A change of the first two settings applies to the next files only.
+A change of the first two settings and of the sizes applies to the next files only.
+
+A download or an upload that reaches a limit is stopped and removed, and the [list of files](files.md) says why. Altana looks at the sizes every second, so a fast download can exceed a limit for a moment. Keep a reserve of at least a few seconds of your connection: 1 GB for a connection of 1 Gbit/s, for example. If less than the reserve is free, for any reason, every new download is refused.
 
 A web server cannot know whether your browser saved a file. It only knows that it sent every byte. Check the file on your computer before the end of the 10 minutes.
 
