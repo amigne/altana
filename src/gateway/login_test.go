@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"path/filepath"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -21,12 +22,18 @@ func testConfig(t *testing.T) config {
 	if err != nil {
 		t.Fatal(err)
 	}
-	return config{host: testHost, login: nowhere, browser: nowhere, sessionCheckInterval: 20 * time.Millisecond}
+	return config{
+		host: testHost, login: nowhere, browser: nowhere, sessionCheckInterval: 20 * time.Millisecond,
+		database: filepath.Join(t.TempDir(), "altana.db"), downloadDirectory: t.TempDir(), uploadDirectory: t.TempDir(),
+		downloadRetention: testRetention, uploadRetention: testRetention, incompleteRetention: testIncompleteRetention,
+		cleanupInterval: time.Minute,
+	}
 }
 
 // stack is a gateway between a visitor and imitations of Authelia and Selkies.
 type stack struct {
 	gateway *httptest.Server
+	library *library
 	// session is the value of the only valid cookie. loginStatus, if set, is the answer of Authelia to everything.
 	session     atomic.Value
 	loginStatus atomic.Int32
@@ -74,7 +81,9 @@ func newStack(t *testing.T) *stack {
 	settings := testConfig(t)
 	settings.login, _ = url.Parse(authelia.URL)
 	settings.browser, _ = url.Parse(selkies.URL)
-	s.gateway = httptest.NewServer(newHandler(settings))
+	s.library = openLibrary(t, settings)
+	t.Cleanup(func() { _ = s.library.close() })
+	s.gateway = httptest.NewServer(newHandler(settings, s.library.files))
 	t.Cleanup(s.gateway.Close)
 	return s
 }

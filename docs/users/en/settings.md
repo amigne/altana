@@ -27,6 +27,19 @@ All settings are in the file `src/.env`. Copy `src/.env.example` to create it. A
 | `SMTP_USERNAME` | none | User name on the mail server. The password goes to the file `secrets/smtp_password`. |
 | `SMTP_SENDER` | none | Sender, for example `Altana <altana@example.com>` |
 
+## Files
+
+Files stay on the server for a short time only. All these settings are numbers of seconds.
+
+| Setting | Default | Meaning |
+| --- | --- | --- |
+| `DOWNLOAD_RETENTION_SECONDS` | `18000` (5 hours) | A downloaded file is deleted this long after the end of its download |
+| `UPLOAD_RETENTION_SECONDS` | `18000` (5 hours) | A file sent to the remote browser is deleted this long after it arrived |
+| `DOWNLOAD_INCOMPLETE_RETENTION_SECONDS` | `3600` (1 hour) | An incomplete file is deleted after this time without activity. This includes paused downloads, and downloads that Chromium keeps until you confirm them. |
+| `DOWNLOAD_CLEANUP_INTERVAL_SECONDS` | `60` | Time between two checks, 60 at most |
+
+A change of the first two settings applies to the next files only.
+
 ## Websites that can be reached
 
 | Setting | Default | Meaning |

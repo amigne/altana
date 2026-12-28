@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"sync"
 	"syscall"
 	"time"
 )
@@ -33,10 +34,22 @@ func main() {
 }
 
 // run serves requests until ctx is cancelled.
-func run(ctx context.Context, settings config) error {
+func run(ctx context.Context, settings config) (err error) {
+	files, err := openFiles(ctx, settings)
+	if err != nil {
+		return err
+	}
+	watching, stopWatching := context.WithCancel(ctx)
+	var watched sync.WaitGroup
+	watched.Go(func() { files.watch(watching, settings.cleanupInterval) })
+	defer func() {
+		stopWatching()
+		watched.Wait()
+		err = errors.Join(err, files.close())
+	}()
 	server := &http.Server{
 		Addr:              address,
-		Handler:           newHandler(settings),
+		Handler:           newHandler(settings, files),
 		ReadHeaderTimeout: 10 * time.Second,
 		IdleTimeout:       2 * time.Minute,
 	}
@@ -57,9 +70,10 @@ func run(ctx context.Context, settings config) error {
 	return nil
 }
 
-func newHandler(settings config) http.Handler {
+func newHandler(settings config, files *files) http.Handler {
 	protected := http.NewServeMux()
-	protected.Handle(browserPath, newBrowser(settings))
+	protected.Handle(browserPath, files.rememberUser(newBrowser(settings)))
+	protected.HandleFunc("GET /api/files", files.serveList)
 	protected.Handle("GET /{$}", http.RedirectHandler(browserPath, http.StatusFound))
 
 	mux := http.NewServeMux()

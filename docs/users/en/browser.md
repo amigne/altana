@@ -4,7 +4,8 @@ The remote browser is an ordinary Chromium. A few points differ from a browser o
 
 - Bookmarks, settings, cookies and website sessions are kept when the server restarts and when Altana is updated. The tabs that were open are opened again.
 - If you close the last window, a new one opens.
-- Downloads are saved on the server, in the directory `/downloads`. This directory cannot be changed.
+- Downloads are saved on the server, in the directory `/downloads`. This directory cannot be changed. Each file is deleted 5 hours after the end of its download, or after the time in the [settings](settings.md#files).
+- When a website offers a download without HTTPS, Chromium keeps the file until you confirm it in its list of downloads. Until then, the file counts as incomplete.
 - Addresses that begin with `file://` are blocked. To send a file to a website, use the website's own button.
 - Only public websites on the usual ports can be reached. Your home network, the server and its other applications cannot.
 - There is no terminal, and no other application can be started or installed. Browser extensions can be installed.
