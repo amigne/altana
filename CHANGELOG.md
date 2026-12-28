@@ -24,3 +24,4 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Limits for the size of a file, the size of all files and the free space of the disk. The file interface explains a refusal.
 - Clipboard for text and images, sound, full screen and a configurable quality, tested in Chromium, Chrome, Edge and Firefox.
 - Optional list of the only domains that the remote browser may visit.
+- Installation, update, backup, restoration and removal with the `altana` script.

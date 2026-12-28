@@ -4,14 +4,13 @@ Altana demande un mot de passe et un second facteur. Rien n'est accessible sans 
 
 ## Créer l'utilisateur
 
-Dans le répertoire `src` :
+L'administrateur le fait sur le serveur, dans le répertoire `src`, après l'[installation](administration.md) :
 
 ```sh
-./altana init
 ./altana user alice alice@example.com
 ```
 
-La première commande crée les secrets de cette instance, dans le répertoire `secrets`. Ne les copiez nulle part, sauf dans vos sauvegardes. La seconde affiche un mot de passe aléatoire, une seule fois. Exécutez-la de nouveau pour donner un nouveau mot de passe à l'utilisateur. Les autres sessions de l'utilisateur restent ouvertes jusqu'à leur fin.
+La commande affiche un mot de passe aléatoire, une seule fois. Relancez-la pour donner un nouveau mot de passe à l'utilisateur. Ses autres sessions restent ouvertes jusqu'à leur fin.
 
 ## Première connexion
 
