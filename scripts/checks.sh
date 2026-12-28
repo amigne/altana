@@ -89,8 +89,9 @@ check_python() {
   (cd "$1" && "$root/.venv/bin/ruff" check && "$root/.venv/bin/ruff" format --check)
 }
 
+# A program is recognised by its first line, because some have no extension.
 check_shell() {
-  list_files "$1" '*.sh' |
+  list_files "$1" '*' | (cd "$1" && xargs -0 awk 'FNR == 1 && /^#!.*[\/ ](ba|da)?sh( |$)/ { printf "%s%c", FILENAME, 0 } { nextfile }') |
     xargs -0 docker run --rm --volume "$1:/mnt:ro" --workdir /mnt "$SHELLCHECK_IMAGE" --external-sources
 }
 
