@@ -36,14 +36,15 @@ docker run --detach --name "$prefix-server" --network "$prefix-public" --ip "$pu
 
 egress_options=(--user 13:13 --read-only --cap-drop ALL --security-opt no-new-privileges
   --tmpfs "/run/egress:uid=13,gid=13,mode=700")
-# start_egress <name> <address> <allowed ports>
+# start_egress <name> <address> <allowed ports> [allowed domains]
 start_egress() {
   docker run --detach --name "$prefix-$1" --network "$prefix-public" --ip "$2" --dns "$public.53" \
     "${egress_options[@]}" --env "SERVER_ADDRESSES=${server[*]}" --env "EGRESS_ALLOWED_PORTS=$3" \
-    altana-egress:check >/dev/null
+    --env "EGRESS_ALLOWED_DOMAINS=${4:-}" altana-egress:check >/dev/null
 }
 start_egress egress "$public.20" "80 443"
 start_egress other-ports "$public.21" "8080"
+start_egress domains "$public.22" "80" "public.test .Tree.test private.test"
 docker network connect "$prefix-private" "$prefix-egress"
 proxy="http://$public.20:3128"
 
@@ -73,17 +74,32 @@ expect "another allowed port works" "reached $public.10 8080" "$(visit http://pu
 expect "port 80 is then refused" refused "$(visit http://public.test/)"
 proxy="http://$public.20:3128"
 
+for host in www.public.test notpublic.test nottree.test www.tree.test; do
+  expect "without a list of domains, $host is allowed" "reached $public.10 80" "$(visit "http://$host/")"
+done
+proxy="http://$public.22:3128"
+for host in public.test PUBLIC.test tree.test www.tree.test a.b.tree.test; do
+  expect "$host is in the list of domains" "reached $public.10 80" "$(visit "http://$host/")"
+  expect "a tunnel to $host is in the list of domains" "reached $public.10 80" "$(visit --proxytunnel "http://$host/")"
+done
+for host in www.public.test notpublic.test nottree.test test "$public.10" private.test; do
+  expect "with the list of domains, $host is refused" refused "$(visit "http://$host/")"
+  expect "with the list of domains, a tunnel to $host is refused" refused "$(visit --proxytunnel "http://$host/")"
+done
+expect "with the list of domains, a redirect elsewhere is refused" refused "$(visit http://public.test/redirect-to-private)"
+proxy="http://$public.20:3128"
+
 expect "the server itself works" "reached $public.99 80" "$(docker exec "$prefix-web" curl --silent "http://$public.99/")"
 for host in "$public.99" "[::ffff:$public.99]" "ip-$(printf '%02x' ${public//./ } 99).test"; do
   expect "the server's address is refused as $host" refused "$(visit "http://$host/")"
   expect "a tunnel to the server's address is refused as $host" refused "$(visit --proxytunnel "http://$host/")"
 done
 
-# settings <server addresses> <allowed ports>: whether the proxy starts, however long this takes.
+# settings <server addresses> <allowed ports> [allowed domains]: whether the proxy starts, however long this takes.
 settings() {
   local container
   container=$(docker run --detach --name "$prefix-settings" --network none "${egress_options[@]}" \
-    --env "SERVER_ADDRESSES=$1" --env "EGRESS_ALLOWED_PORTS=$2" altana-egress:check)
+    --env "SERVER_ADDRESSES=$1" --env "EGRESS_ALLOWED_PORTS=$2" --env "EGRESS_ALLOWED_DOMAINS=${3:-}" altana-egress:check)
   until [ "$(docker inspect "$container" --format '{{.State.Status}}')" = exited ]; do
     if grep --quiet 'Accepting HTTP Socket connections' <<<"$(docker logs "$container" 2>&1)"; then
       echo started
@@ -96,6 +112,11 @@ settings() {
   docker rm "$container" >/dev/null
 }
 expect "valid settings are accepted" started "$(settings "11.0.0.1 11.0.0.0/30 2a00:1::1" "80 443 65535")"
+expect "a domain can be in the list twice" started "$(settings 11.0.0.1 80 "www.example.com .example.com a.example.com example.com")"
+for domain in '*.example.com' 'https://example.com' example.com/path example.com:443 11.0.0.1 . .. a..b '"/etc/passwd"' \
+  example.com. all,none; do
+  expect "the domain $domain is refused" refused "$(settings 11.0.0.1 80 "$domain")"
+done
 while IFS='|' read -r addresses ports; do
   expect "the settings \"$addresses\" and \"$ports\" are refused" refused "$(settings "$addresses" "$ports")"
 done <<'EOF'

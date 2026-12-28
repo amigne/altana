@@ -58,9 +58,26 @@ Un serveur web ne peut pas savoir si votre navigateur a enregistré un fichier. 
 | --- | --- | --- |
 | `SERVER_ADDRESSES` | aucun | Adresses publiques du serveur, IPv4 et IPv6, séparées par des espaces. Le navigateur distant ne peut pas les atteindre. `ip address` les affiche, sauf derrière un routeur qui traduit les adresses : ajoutez alors l'adresse du routeur. |
 | `EGRESS_ALLOWED_PORTS` | `80 443` | Ports que le navigateur distant peut utiliser, séparés par des espaces |
+| `EGRESS_ALLOWED_DOMAINS` | aucun | S'il est rempli, seuls ces domaines sont accessibles, séparés par des espaces |
 | `EGRESS_IPV6` | `false` | `true` si le serveur dispose d'IPv6 et que le navigateur distant doit l'utiliser |
 
 Les adresses privées et réservées sont toujours refusées, de même que les noms qui y mènent. Un paramètre qui n'est pas compris arrête le proxy de sortie : `docker compose logs egress` en donne la raison.
+
+### N'autoriser que certains sites
+
+Par défaut, tous les sites publics sont accessibles. Pour restreindre le navigateur distant, indiquez des domaines dans `EGRESS_ALLOWED_DOMAINS` :
+
+| Valeur | Autorisé |
+| --- | --- |
+| `example.com` | `example.com` seulement |
+| `.example.com` | `example.com`, `www.example.com`, `a.b.example.com` et tous les autres noms au-dessous |
+
+Par exemple, `EGRESS_ALLOWED_DOMAINS=.wikipedia.org .wikimedia.org www.example.com`. Les autres règles restent valables.
+
+- La plupart des sites chargent des images, des scripts ou des polices depuis d'autres domaines, et s'affichent mal sans eux. Chromium les montre sous **Réseau** dans ses outils de développement (F12).
+- Écrivez les noms sans `https://`, port, chemin ni `*`. Un nom accentué demande sa forme technique, par exemple `xn--caf-dma.example`.
+- Les adresses numériques sont refusées.
+- La liste compare les noms que Chromium demande. Elle ne protège pas contre un site de la liste qui transmettrait des requêtes ailleurs.
 
 ## Image et son
 
