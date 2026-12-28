@@ -33,6 +33,7 @@ done
 for build in "${builds[@]}"; do wait "$build"; done
 
 check "Version" check_version "$root"
+check "Binary files" check_binaries "$root"
 check "Acceptance scenarios" check_acceptance "$root"
 check "Documentation" check_documentation "$root"
 check "Wiki" check_wiki
