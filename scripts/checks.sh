@@ -65,15 +65,36 @@ check_secrets() {
   (cd "$1" && go run "github.com/zricethezav/gitleaks/v8@$GITLEAKS_VERSION" git --no-banner --redact .)
 }
 
-check_configuration() {
+# trivy <docker options...> -- <arguments...>. Several scans may run at once: they share the database of
+# vulnerabilities, which prepare_trivy downloads first, but not the cache of results.
+trivy() {
   local options=()
+  while [ "$1" != -- ]; do
+    options+=("$1")
+    shift
+  done
   # Behind a proxy that inspects TLS, Trivy needs the local certificate bundle.
   if [ -n "${SSL_CERT_FILE:-}" ]; then
     options+=(--volume "$SSL_CERT_FILE:/ca.crt:ro" --env SSL_CERT_FILE=/ca.crt)
   fi
-  docker run --rm "${options[@]}" --volume "$1:/src:ro" --volume altana-trivy-cache:/root/.cache \
-    "$TRIVY_IMAGE" filesystem --no-progress --scanners vuln,misconfig,secret --include-dev-deps \
-    --severity MEDIUM,HIGH,CRITICAL --exit-code 1 --skip-dirs .venv --skip-dirs '**/node_modules' /src
+  docker run --rm "${options[@]}" --volume altana-trivy-cache:/root/.cache "$TRIVY_IMAGE" "${@:2}"
+}
+
+prepare_trivy() {
+  # A registry sometimes announces a database a few minutes before it can provide it.
+  local try
+  for try in {1..10}; do
+    if trivy -- image --quiet --download-db-only; then return; fi
+    echo "Attempt $try to download the database of vulnerabilities failed" >&2
+    sleep 20
+  done
+  return 1
+}
+
+check_configuration() {
+  trivy --volume "$1:/src:ro" -- filesystem --no-progress --cache-backend memory --skip-db-update \
+    --scanners vuln,misconfig,secret --include-dev-deps --severity MEDIUM,HIGH,CRITICAL --exit-code 1 \
+    --skip-dirs .venv --skip-dirs '**/node_modules' /src
 }
 
 check_go_tests() {

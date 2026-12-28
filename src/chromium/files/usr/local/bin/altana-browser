@@ -1,0 +1,56 @@
+#!/bin/bash
+# Entry point of the remote browser.
+#   altana-browser session    starts Selkies, whose window manager then runs the next command (etc/xdg/labwc/autostart)
+#   altana-browser chromium   runs Chromium, and starts it again when its last window is closed
+#   altana-browser health     succeeds if Selkies answers
+set -euo pipefail
+
+profile=/config/profile
+
+session() {
+  # A lock left by a container that no longer exists would prevent Chromium from starting.
+  rm -f "$profile"/Singleton*
+  # The gateway authenticates every request, so Selkies does not.
+  selkies session --runtime-dir="$XDG_RUNTIME_DIR" --session='sleep infinity' --wayland-session='sleep infinity' \
+    --public --port=3000 --enable-basic-auth=false &
+  local selkies=$!
+  # Chromium is stopped first, so that it saves its profile.
+  trap 'stop_chromium; kill "$selkies" 2>/dev/null || true' TERM INT
+  local code=0
+  wait "$selkies" || code=$?
+  # A trapped signal interrupts the first wait.
+  wait "$selkies" 2>/dev/null || true
+  return "$code"
+}
+
+stop_chromium() {
+  pkill --full -- 'altana-browser chromium' || true
+  pkill --full --oldest -- "^/usr/lib/chromium/chromium --user-data-dir=$profile" || true
+  local i
+  for ((i = 0; i < 100; i++)); do
+    pgrep --full -- "^/usr/lib/chromium/chromium --user-data-dir=$profile" >/dev/null || return 0
+    sleep 0.1
+  done
+}
+
+chromium() {
+  while true; do
+    /usr/lib/chromium/chromium --user-data-dir="$profile" --ozone-platform=wayland --password-store=basic \
+      --no-first-run --no-default-browser-check --start-maximized || true
+    sleep 1
+  done
+}
+
+health() {
+  exec 3<>/dev/tcp/127.0.0.1/3000
+  printf 'GET %sapi/health HTTP/1.0\r\n\r\n' "${SELKIES_SUBFOLDER:-/}" >&3
+  grep --quiet ' 200 ' <&3
+}
+
+case ${1:-} in
+  session | chromium | health) "$1" ;;
+  *)
+    echo "Usage: altana-browser session|chromium|health" >&2
+    exit 2
+    ;;
+esac

@@ -1,0 +1,97 @@
+# Altana. Every value that depends on the server comes from .env, see .env.example.
+name: ${ALTANA_INSTANCE:?}
+
+x-common: &common
+  restart: unless-stopped
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: [no-new-privileges]
+  logging:
+    driver: json-file
+    options:
+      max-size: 10m
+      max-file: "3"
+
+# The host has no address in these networks, and nothing in them reaches the Internet (ADR 0003).
+x-isolated: &isolated
+  internal: true
+  driver_opts:
+    com.docker.network.bridge.gateway_mode_ipv4: isolated
+    com.docker.network.bridge.gateway_mode_ipv6: isolated
+
+services:
+  gateway:
+    <<: *common
+    image: ${ALTANA_INSTANCE}-gateway
+    build: gateway
+    environment:
+      TZ: ${TZ:-Europe/Zurich}
+    networks: [public, browser]
+    cpus: ${GATEWAY_CPUS:-1}
+    mem_limit: ${GATEWAY_MEMORY:-256m}
+    pids_limit: 256
+    # A list, because Compose does not replace variables in the keys of a mapping.
+    labels:
+      - traefik.enable=true
+      - traefik.docker.network=${TRAEFIK_NETWORK:-traefik-public}
+      - traefik.http.routers.${ALTANA_INSTANCE}-gateway.rule=Host(`${ALTANA_HOST:?}`)
+      - traefik.http.routers.${ALTANA_INSTANCE}-gateway.entrypoints=${TRAEFIK_ENTRYPOINT:-websecure}
+      - traefik.http.routers.${ALTANA_INSTANCE}-gateway.tls.certresolver=${TRAEFIK_CERT_RESOLVER:-letsencrypt}
+      - traefik.http.routers.${ALTANA_INSTANCE}-gateway.service=${ALTANA_INSTANCE}-gateway
+      - traefik.http.services.${ALTANA_INSTANCE}-gateway.loadbalancer.server.port=8080
+
+  chromium:
+    <<: *common
+    image: ${ALTANA_INSTANCE}-chromium
+    build: chromium
+    # Collects the processes that Chromium leaves behind.
+    init: true
+    # Chromium saves its profile when it stops.
+    stop_grace_period: 30s
+    security_opt:
+      - no-new-privileges
+      # Docker's default profile, plus what the sandbox of Chromium needs (ADR 0002).
+      - seccomp:chromium/seccomp.json
+    environment:
+      TZ: ${TZ:-Europe/Zurich}
+    volumes:
+      - profile:/config
+      - downloads:/downloads
+      - uploads:/uploads
+    tmpfs:
+      - /tmp
+      - /run/altana:uid=1000,gid=1000,mode=700
+    networks: [browser, outbound]
+    depends_on: [egress]
+    cpus: ${CHROMIUM_CPUS:-2}
+    mem_limit: ${CHROMIUM_MEMORY:-3g}
+    shm_size: ${CHROMIUM_SHARED_MEMORY:-1g}
+    pids_limit: ${CHROMIUM_PIDS:-2048}
+
+  egress:
+    <<: *common
+    image: ${ALTANA_INSTANCE}-egress
+    build: egress
+    environment:
+      TZ: ${TZ:-Europe/Zurich}
+    networks: [outbound, internet]
+    cpus: ${EGRESS_CPUS:-1}
+    mem_limit: ${EGRESS_MEMORY:-256m}
+    pids_limit: 64
+
+networks:
+  # The network of the existing Traefik.
+  public:
+    name: ${TRAEFIK_NETWORK:-traefik-public}
+    external: true
+  # Between gateway and chromium.
+  browser: *isolated
+  # Between chromium and egress.
+  outbound: *isolated
+  # Used by egress only.
+  internet: {}
+
+volumes:
+  profile: {}
+  downloads: {}
+  uploads: {}

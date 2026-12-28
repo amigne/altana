@@ -23,7 +23,14 @@ check() {
 prepare_python
 prepare_markdown
 prepare_npm tests/e2e
-build_image src/gateway altana-gateway:check
+prepare_trivy
+images=(gateway chromium egress)
+builds=()
+for image in "${images[@]}"; do
+  build_image "src/$image" "altana-$image:check" &
+  builds+=("$!")
+done
+for build in "${builds[@]}"; do wait "$build"; done
 
 check "Version" check_version "$root"
 check "Markdown" check_markdown "$root"
@@ -37,11 +44,15 @@ check "Dependencies and configuration" check_configuration "$root"
 check "Gateway: tests" check_go_tests src/gateway
 check "Gateway: lint and static analysis" check_go_lint src/gateway
 check "Gateway: vulnerabilities" check_go_vulnerabilities src/gateway
-check "Gateway: image" check_image altana-gateway:check
+check "Image: gateway" check_image altana-gateway:check
+for image in chromium egress; do
+  check "Image: $image" check_image "altana-$image:check" "security/exceptions/$image.yaml"
+done
 check "End-to-end tests: lint" check_npm_lint tests/e2e
 check "End-to-end tests: vulnerabilities" check_npm_vulnerabilities tests/e2e
 check "End-to-end tests" tests/e2e/run.sh
 check "Failures are detected" tests/checks/detects-failures.sh
+check "Stack: isolation" tests/stack/isolation.sh
 for test in authelia egress network sandbox upload; do
   check "Third-party behaviour: $test" "tests/third-party/$test.sh"
 done

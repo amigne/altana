@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Shared by the third-party tests. Each test names its Docker objects after its own process, and removes them.
+# Shared by the tests that use Docker directly. Each test names its Docker objects after its own process, and removes them.
 set -euo pipefail
 
 here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
@@ -24,6 +24,12 @@ cleanup() {
   ids=$(docker network ls --quiet --filter "name=^$prefix-")
   # shellcheck disable=SC2086
   [ -z "$ids" ] || docker network rm $ids >/dev/null
+  ids=$(docker volume ls --quiet --filter "name=^$prefix-")
+  # shellcheck disable=SC2086
+  [ -z "$ids" ] || docker volume rm $ids >/dev/null
+  ids=$(docker images --format '{{.Repository}}' --filter "reference=$prefix-*")
+  # shellcheck disable=SC2086
+  [ -z "$ids" ] || docker image rm $ids >/dev/null
   # Containers may have written files under other users.
   docker run --rm --network none --user 0 --volume "$work:/work" --entrypoint find "$CHROMIUM_IMAGE" \
     /work -mindepth 1 -delete
