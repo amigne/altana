@@ -40,7 +40,8 @@ expect "forged identity headers change nothing" refused \
 visitor=1
 expect "the password is accepted" 200 "$(first_factor "$password")"
 all_refused "with the password only"
-expect "the second factor is accepted" 200 "$(second_factor -1)"
+# The checks above may take longer than a session without activity lasts.
+expect "both factors are accepted" "200 200" "$(first_factor "$password") $(second_factor -1)"
 expect "the application is then reachable" 204 "$(visit /healthz)"
 expect "logging out works" 200 "$(post /auth/api/logout '{}')"
 expect "the application is refused after logout" refused "$(is_refused "$(answer /healthz)")"
